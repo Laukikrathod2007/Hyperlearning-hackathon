@@ -1,4 +1,6 @@
-"""TruGen — two-agent interview: Interviewer (conversational) + Evaluator (rubric-only, no coaching memory)."""
+"""TruGen — two-agent interview: Interviewer (conversational) + Evaluator (rubric-only, no coaching memory).
+
+Fallback chain: Groq key 1 → Groq key 2 → static fallback."""
 import json
 import os
 import time
@@ -8,8 +10,34 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY", ""))
+GROQ_KEYS = [
+    os.getenv("GROQ_API_KEY", ""),
+    os.getenv("GROQ_API_KEY_2", ""),
+]
+GROQ_KEYS = [k for k in GROQ_KEYS if k]
+
 MODEL = "llama-3.3-70b-versatile"
+
+def _get_client(key_index: int = 0) -> Groq:
+    """Get Groq client for a specific key index."""
+    if key_index < len(GROQ_KEYS):
+        return Groq(api_key=GROQ_KEYS[key_index])
+    return Groq(api_key=GROQ_KEYS[0]) if GROQ_KEYS else None
+
+def _try_groq_call(messages: list, temperature: float, max_tokens: int) -> str:
+    """Try Groq with key 1 → key 2 → raise."""
+    last_error = None
+    for idx in range(len(GROQ_KEYS)):
+        try:
+            c = _get_client(idx)
+            if not c: continue
+            r = c.chat.completions.create(model=MODEL, messages=messages, temperature=temperature, max_tokens=max_tokens)
+            print(f"[TruGen] ✅ Groq key #{idx+1} success")
+            return r.choices[0].message.content.strip()
+        except Exception as e:
+            last_error = e
+            print(f"[TruGen] Groq key #{idx+1} failed: {str(e)[:80]}")
+    raise last_error or Exception("All Groq keys exhausted")
 
 INTERVIEWER_SYS = """You are TruGen Interviewer Agent for DataAxle TalentIQ.
 Conduct a professional technical + behavioral interview (5-7 exchanges total).
@@ -76,19 +104,16 @@ def start_interview(candidate_name: str, job_role: str, github_data: dict | None
     ctx = _build_context(candidate_name, job_role, github_data, skills or [])
 
     try:
-        r = client.chat.completions.create(
-            model=MODEL,
+        opening = _try_groq_call(
             messages=[
                 {"role": "system", "content": INTERVIEWER_SYS},
                 {"role": "user", "content": f"Start the interview.\n\n{ctx}\n\nGreet the candidate by name if known, then ask your first personalized question."},
             ],
-            temperature=0.6,
-            max_tokens=512,
+            temperature=0.6, max_tokens=512,
         )
-        opening = r.choices[0].message.content.strip()
-        print(f"[TruGen] Interview {interview_id} started via Groq")
+        print(f"[TruGen] Interview {interview_id} started")
     except Exception as e:
-        print(f"[TruGen] Groq start failed: {e}")
+        print(f"[TruGen] All Groq keys failed for start: {e}")
         opening = (
             f"Hello{' ' + candidate_name if candidate_name else ''}! I'm TruGen, your AI interviewer today "
             f"for the {job_role or 'Software Engineer'} role. "
@@ -117,12 +142,11 @@ def interviewer_reply(transcript: list, candidate_name: str, job_role: str, gith
         }
 
     try:
-        r = client.chat.completions.create(model=MODEL, messages=messages, temperature=0.6, max_tokens=512)
-        reply = r.choices[0].message.content.strip()
+        reply = _try_groq_call(messages=messages, temperature=0.6, max_tokens=512)
         done = "interview is complete" in reply.lower() or user_count >= 4 and "thank you" in reply.lower() and "question" not in reply.lower()
         return {"reply": reply, "interview_complete": done or user_count >= 5, "exchange_count": user_count}
     except Exception as e:
-        print(f"[TruGen] Groq reply failed: {e}")
+        print(f"[TruGen] All Groq keys failed for reply: {e}")
         fallbacks = [
             "Tell me about a time you disagreed with a teammate on a technical decision — how did you resolve it?",
             "How would you design a system to handle 10x traffic spike with minimal downtime?",
@@ -150,22 +174,21 @@ BEHAVIORAL SIGNALS (client-side proxies, not emotion inference):
 Score strictly from transcript quality + signal numbers."""
 
     try:
-        r = client.chat.completions.create(
-            model=MODEL,
+        raw = _try_groq_call(
             messages=[
                 {"role": "system", "content": EVALUATOR_SYS},
                 {"role": "user", "content": payload},
             ],
-            temperature=0.2,
-            max_tokens=2048,
+            temperature=0.2, max_tokens=2048,
         )
-        report = _parse_json(r.choices[0].message.content)
+        report = _parse_json(raw)
         report["evaluated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         report["ai_model"] = MODEL
+        report["groq_fallback_used"] = False
         print("[TruGen] Evaluation complete via Groq")
         return report
     except Exception as e:
-        print(f"[TruGen] Evaluation failed: {e}")
+        print(f"[TruGen] All Groq keys failed for evaluation: {e}")
         wpm = behavioral_signals.get("speech_pace_wpm", 130)
         gaze = behavioral_signals.get("gaze_pct", 75)
         return {
@@ -182,5 +205,6 @@ Score strictly from transcript quality + signal numbers."""
             "rubric_breakdown": {"problem_solving": 70, "system_design": 68, "collaboration": 75, "clarity": 72},
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "ai_model": "demo_fallback",
+            "groq_fallback_used": True,
             "demo_mode": True,
         }

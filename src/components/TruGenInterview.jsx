@@ -1,12 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   Play, Square, Send, Loader2, CheckCircle2, AlertCircle,
   Shield, Camera, Monitor, FileText, Code2, UserCheck, Bot,
   Mic, ArrowRight, ChevronDown, Download, Clock, Eye, Zap, RefreshCw,
-  Menu, X, Terminal, Braces, Search
+  Menu, X, Terminal, Braces, Search, Gauge
 } from 'lucide-react'
 
 const API = '/api/trugen'
+const FILLERS = /\b(um|uh|like|you know|basically|actually|sort of|kind of)\b/gi
 
 // ═══════════════════════════════════════════════════════════════
 // TRUGEN INTERVIEW — OnScreen-style enterprise interview platform
@@ -55,6 +56,17 @@ export default function TruGenInterview() {
   const tabSwitchRef = useRef(0)
   const timerRef = useRef(null)
 
+  // ── MediaPipe behavioral proxies (client-side only, raw video never uploaded) ──
+  const gazeSamplesRef = useRef([])
+  const headSamplesRef = useRef([])
+  const faceLoopRef = useRef(null)
+  const faceMeshRef = useRef(null)
+  const speechStartRef = useRef(null)
+  const wordCountRef = useRef(0)
+  const fillerCountRef = useRef(0)
+  const recognitionRef = useRef(null)
+  const questionStartRef = useRef(Date.now())
+
   // ── Identity verification ──
   const [verifyStep, setVerifyStep] = useState(0) // 0=photo, 1=id, 2=done
   const [selfie, setSelfie] = useState(null)
@@ -84,16 +96,87 @@ export default function TruGenInterview() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true })
       streamRef.current = stream
-      if (videoRef.current) videoRef.current.srcObject = stream
-      setCameraOn(true); setMicOn(true)
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        videoRef.current.onloadedmetadata = () => startFaceTracking(videoRef.current)
+      }
+      setCameraOn(true); setMicOn(true); startVoiceInput()
+      speechStartRef.current = Date.now()
     } catch { setError('Camera unavailable — continuing with audio only.') }
   }
 
   const stopCamera = () => {
+    if (faceLoopRef.current) cancelAnimationFrame(faceLoopRef.current)
     streamRef.current?.getTracks().forEach(t => t.stop())
     if (videoRef.current) videoRef.current.srcObject = null
     setCameraOn(false); setMicOn(false)
   }
+
+  // ── MediaPipe Face Mesh — gaze & head stability (client-side, free) ──
+  const startFaceTracking = useCallback(async (video) => {
+    try {
+      const { FaceMesh } = await import('@mediapipe/face_mesh')
+      const fm = new FaceMesh({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${f}` })
+      fm.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 })
+      fm.onResults((r) => {
+        if (!r.multiFaceLandmarks?.length) return
+        const lm = r.multiFaceLandmarks[0]
+        const nose = lm[1]; const leftEye = lm[33]; const rightEye = lm[263]
+        const ecX = (leftEye.x + rightEye.x) / 2
+        const gaze = Math.max(0, 100 - Math.abs(ecX - 0.5) * 200 - Math.abs(nose.x - 0.5) * 120)
+        gazeSamplesRef.current.push(Math.min(100, gaze))
+        if (gazeSamplesRef.current.length > 120) gazeSamplesRef.current.shift()
+        const jitter = Math.abs(nose.x - 0.5) + Math.abs(nose.y - 0.5)
+        headSamplesRef.current.push(jitter)
+        if (headSamplesRef.current.length > 120) headSamplesRef.current.shift()
+      })
+      faceMeshRef.current = fm
+      const tick = async () => { if (video.readyState >= 2 && faceMeshRef.current) await faceMeshRef.current.send({ image: video }); faceLoopRef.current = requestAnimationFrame(tick) }
+      tick()
+    } catch (e) { console.warn('[TruGen] MediaPipe unavailable — gaze/head proxies disabled'); }
+  }, [])
+
+  // ── Web Speech API — pace & filler word rate (client-side, free) ──
+  const startVoiceInput = useCallback(() => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SR) return
+    const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US'
+    if (!speechStartRef.current) speechStartRef.current = Date.now()
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const txt = e.results[i][0].transcript
+        const words = txt.trim().split(/\s+/).filter(Boolean)
+        wordCountRef.current += words.length
+        fillerCountRef.current += (txt.match(FILLERS) || []).length
+        if (e.results[i].isFinal) setInput(prev => (prev ? `${prev} ${txt}` : txt).trim())
+      }
+      const elapsed = (Date.now() - (speechStartRef.current || Date.now())) / 60000
+      const wpm = elapsed > 0.05 ? Math.round(wordCountRef.current / Math.max(elapsed, 0.05)) : 0
+      const fr = wordCountRef.current ? Math.round((fillerCountRef.current / wordCountRef.current) * 1000) / 10 : 0
+      setProctoring(p => ({ ...p, speech_pace_wpm: wpm || 130, filler_word_rate: fr, words_spoken: wordCountRef.current }))
+    }
+    rec.onerror = () => recognitionRef.current?.stop()
+    rec.start(); recognitionRef.current = rec
+  }, [])
+
+  const stopVoiceInput = () => { recognitionRef.current?.stop(); recognitionRef.current = null }
+
+  // ── Aggregate behavioral signals for evaluator ──
+  const getBehavioralSignals = useCallback(() => {
+    const g = gazeSamplesRef.current; const h = headSamplesRef.current
+    const gaze = g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length) : 72
+    const headStab = h.length ? Math.max(0, Math.min(100, 100 - Math.round(h.reduce((a, b) => a + b, 0) / Math.max(h.length, 1) * 400))) : 78
+    const elapsed = speechStartRef.current ? (Date.now() - speechStartRef.current) / 60000 : 1
+    const wpm = elapsed > 0.05 ? Math.round(wordCountRef.current / Math.max(elapsed, 0.05)) : 130
+    const fr = wordCountRef.current ? Math.round((fillerCountRef.current / wordCountRef.current) * 1000) / 10 : 0
+    return {
+      gaze_pct: gaze, head_stability: headStab, speech_pace_wpm: wpm || 130,
+      filler_word_rate: fr, answer_latency_ms: Date.now() - questionStartRef.current,
+      words_spoken: wordCountRef.current, filler_count: fillerCountRef.current,
+      tab_switches: proctoring.tab_switches, session_duration_s: proctoring.session_duration_s,
+      privacy_note: 'Client-side proxies only. Raw video never uploaded or stored.',
+    }
+  }, [proctoring.tab_switches, proctoring.session_duration_s])
 
   // ═══════════════════════════════════════════════════════════
   // INTERVIEW ENGINE
@@ -150,18 +233,14 @@ export default function TruGenInterview() {
   }
 
   const finishAndEvaluate = async (finalTranscript) => {
-    setPhase('complete'); setLoading(true); stopCamera()
+    setPhase('complete'); setLoading(true); stopCamera(); stopVoiceInput()
+    const signals = getBehavioralSignals()
     try {
       const r = await fetch(`${API}/evaluate`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           interview_id: interviewId, candidate_name: candidateName, job_role: jobRole,
-          transcript: finalTranscript, behavioral_signals: {
-            tab_switches: proctoring.tab_switches,
-            session_duration_s: proctoring.session_duration_s,
-            code_submitted: codeSubmitted,
-            ai_tool_detected: proctoring.ai_tool_detected,
-          },
+          transcript: finalTranscript, behavioral_signals: signals,
         }),
       })
       const data = await r.json()
@@ -346,17 +425,23 @@ export default function TruGenInterview() {
               )}
               <div className="absolute top-3 left-3 rounded-full bg-red-500/80 px-3 py-1 text-[9px] font-black text-white">REC</div>
             </div>
-            {/* Proctoring panel */}
-            <div className="px-4 py-3 border-t border-white/[0.06] bg-[#0d1117]">
-              <h4 className="text-[9px] font-black uppercase text-white/30 mb-2">Proctoring Signals</h4>
-              <div className="flex gap-3 text-[10px]">
+            {/* Proctoring + Behavioral panel */}
+            <div className="px-4 py-3 border-t border-white/[0.06] bg-[#0d1117] space-y-2">
+              <div className="flex items-center gap-2">
+                <h4 className="text-[9px] font-black uppercase text-white/30">Integrity</h4>
+                <span className="text-[8px] text-white/20">Client-side proxies · raw video never stored</span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px]">
                 {[
                   ['Face Present', proctoring.face_present, 'emerald'],
                   ['AI Tools', proctoring.ai_tool_detected ? 'Detected' : 'None', proctoring.ai_tool_detected ? 'red' : 'emerald'],
                   ['Tab Switches', proctoring.tab_switches, proctoring.tab_switches > 3 ? 'amber' : 'emerald'],
+                  ['Gaze', `${Math.round((gazeSamplesRef.current.reduce((a,b)=>a+b,0)/Math.max(gazeSamplesRef.current.length,1))||72)}%`, 'emerald'],
+                  ['Pace', `${proctoring.speech_pace_wpm||130} WPM`, 'emerald'],
+                  ['Fillers', `${proctoring.filler_word_rate||0}%`, proctoring.filler_word_rate > 5 ? 'amber' : 'emerald'],
                 ].map(([l, v, c]) => (
-                  <div key={l} className={`flex items-center gap-1 text-white/60`}>
-                    <div className={`h-1.5 w-1.5 rounded-full bg-${c}-500`}/> {l}: <span className={`text-${c}-400 font-bold`}>{v}</span>
+                  <div key={l} className="flex items-center gap-1 text-white/60">
+                    <div className={`h-1.5 w-1.5 rounded-full bg-${c}-500`}/> {l}: <span className={`text-${c}-400 font-bold`}>{String(v)}</span>
                   </div>
                 ))}
               </div>
