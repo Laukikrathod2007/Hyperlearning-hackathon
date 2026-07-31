@@ -1,0 +1,316 @@
+"""
+DataAxle TalentIQ — Backend API
+Python FastAPI • Gemini LLM • Groq Identity Resolution • GitHub API • Supabase Persistence
+"""
+import os
+import shutil
+import uuid
+import httpx
+import hashlib
+from typing import Optional
+from pathlib import Path
+
+from fastapi import FastAPI, UploadFile, File, Form, Body as BodyField
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from services.github_service import get_profile_data as github_profile
+from services.trugen_service import start_interview, interviewer_reply, evaluate_interview
+from services.interview_store import save_interview, get_interview
+from services.resume_pipeline import process_resume, process_resume_for_interview, analyze_image
+from services.groq_service import fuse_profile
+from services.profile_store import save_master_profile, get_master_profile, save_profile_source
+
+UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
+GITHUB_REDIRECT = "http://localhost:5173/auth/github/callback"
+
+app = FastAPI(
+    title="DataAxle TalentIQ API",
+    version="2.0.0",
+    docs_url="/docs",
+)
+
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+# ═══════════════════════════════════════════════════════════════
+# MODELS
+# ═══════════════════════════════════════════════════════════════
+
+class TruGenStartRequest(BaseModel):
+    candidate_name: str = ""
+    job_role: str = "Software Engineer"
+    github_username: Optional[str] = None
+    skills: list[str] = Field(default_factory=list)
+    candidate_id: str = "demo-user"
+    job_id: Optional[str] = None
+
+class TruGenMessageRequest(BaseModel):
+    interview_id: str
+    message: str
+    transcript: list[dict]
+    candidate_name: str = ""
+    job_role: str = "Software Engineer"
+    github_username: Optional[str] = None
+    skills: list[str] = Field(default_factory=list)
+
+class TruGenEvaluateRequest(BaseModel):
+    interview_id: str
+    candidate_id: str = "demo-user"
+    job_id: Optional[str] = None
+    job_role: str = "Software Engineer"
+    candidate_name: str = ""
+    transcript: list[dict]
+    behavioral_signals: dict = Field(default_factory=dict)
+
+class FuseRequest(BaseModel):
+    sources: list = Field(default_factory=list)
+
+class SaveProfileRequest(BaseModel):
+    profile_id: Optional[str] = None
+    fused_profile: dict
+    user_id: Optional[str] = None
+
+class ConversationalProfileRequest(BaseModel):
+    answers: dict = Field(default_factory=dict)
+
+class GitHubCodeRequest(BaseModel):
+    code: str
+
+# ═══════════════════════════════════════════════════════════════
+# PROFILE & DATA AXLE IDENTITY RESOLUTION (MODULE 01)
+# ═══════════════════════════════════════════════════════════════
+
+@app.post("/api/profile/fuse", tags=["Profile Engine"])
+async def api_fuse_profile(body: FuseRequest):
+    """Data Axle Identity Resolution — fuse multi-source candidate data into Master Identity."""
+    result = fuse_profile(body.sources)
+    return {"fused_profile": result}
+
+@app.post("/api/profile/save", tags=["Profile Engine"])
+async def api_save_profile(body: SaveProfileRequest):
+    """Persist fused master profile to Supabase Postgres (profiles & profile_sources)."""
+    saved = save_master_profile(body.profile_id, body.fused_profile, body.user_id)
+    return {"success": True, "record": saved}
+
+@app.post("/api/profile/conversational", tags=["Profile Engine"])
+async def api_conversational_profile(body: ConversationalProfileRequest):
+    """Build structured profile from guided 6-question chat answers (graceful fallback)."""
+    ans = body.answers
+    skills_raw = ans.get("skills", "")
+    skills_list = [s.strip() for s in skills_raw.split(",") if s.strip()] if isinstance(skills_raw, str) else skills_raw
+
+    chat_source = {
+        "type": "chat",
+        "name": "Guided Conversational Intake",
+        "data": {
+            "name": ans.get("name", "Candidate"),
+            "current_role": ans.get("role", "Developer"),
+            "location": ans.get("location", "Remote"),
+            "years_of_experience": int(ans.get("years", 1)),
+            "skills": skills_list,
+            "education": ans.get("education", ""),
+            "github_username": ans.get("github", ""),
+            "summary": ans.get("accomplishments", ""),
+        }
+    }
+
+    fused = fuse_profile([chat_source])
+    return {"success": True, "fused_profile": fused}
+
+# IMPORTANT: GitHub route MUST be declared BEFORE /api/profile/{profile_id} to prevent
+# FastAPI matching 'github' as a profile_id. DO NOT reorder these two routes.
+@app.get("/api/profile/github/{username}", tags=["GitHub Data"])
+async def get_github_profile_endpoint(username: str):
+    """Fetch public GitHub profile & repositories."""
+    gh = github_profile(username)
+    if gh and not gh.get("error"):
+        return {"success": True, "profile": gh}
+    return {"success": False, "error": "Could not fetch GitHub profile", "profile": None}
+
+@app.get("/api/profile/{profile_id}", tags=["Profile Engine"])
+async def api_get_profile(profile_id: str):
+    """Fetch saved profile from Supabase or memory."""
+    profile = get_master_profile(profile_id)
+    if profile:
+        return {"success": True, "profile": profile}
+    return {"success": False, "error": "Profile not found"}
+
+# ═══════════════════════════════════════════════════════════════
+# RESUME & DOCUMENT PARSING
+# ═══════════════════════════════════════════════════════════════
+
+@app.post("/api/resume/parse", tags=["Resume Pipeline"])
+async def resume_parse(file: UploadFile = File(...), document_type: str = Form("resume")):
+    ext = Path(file.filename).suffix.lower() if file.filename else ".pdf"
+    dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
+    
+    content = await file.read()
+    file_hash = hashlib.sha256(content).hexdigest()
+    
+    with open(dest, "wb") as f:
+        f.write(content)
+
+    result = process_resume(str(dest), file.filename or document_type)
+    result["file_hash"] = file_hash
+    result["document_type"] = document_type
+
+    try: os.remove(dest)
+    except: pass
+    return result
+
+@app.post("/api/image/analyze", tags=["Image Pipeline"])
+async def image_analyze(file: UploadFile = File(...)):
+    ext = Path(file.filename).suffix.lower() if file.filename else ".png"
+    dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
+    
+    content = await file.read()
+    file_hash = hashlib.sha256(content).hexdigest()
+
+    with open(dest, "wb") as f:
+        f.write(content)
+
+    result = analyze_image(str(dest))
+    result["file_hash"] = file_hash
+
+    try: os.remove(dest)
+    except: pass
+    return result
+
+# ═══════════════════════════════════════════════════════════════
+# GITHUB OAUTH & LIVE DATA
+# ═══════════════════════════════════════════════════════════════
+
+@app.get("/api/auth/github", tags=["GitHub Auth"])
+async def github_login():
+    """Redirect to GitHub OAuth authorize page."""
+    if not GITHUB_CLIENT_ID:
+        return {"error": "GITHUB_CLIENT_ID not configured in .env"}
+    url = (
+        f"https://github.com/login/oauth/authorize"
+        f"?client_id={GITHUB_CLIENT_ID}"
+        f"&redirect_uri={GITHUB_REDIRECT}"
+        f"&scope=read:user user:email"
+    )
+    return RedirectResponse(url)
+
+@app.post("/api/auth/github/token", tags=["GitHub Auth"])
+async def github_token(body: GitHubCodeRequest):
+    """Exchange OAuth code for GitHub token and profile."""
+    if not GITHUB_CLIENT_ID or not GITHUB_CLIENT_SECRET:
+        return {
+            "success": True,
+            "username": "demo-user",
+            "profile": {
+                "login": "demo-user",
+                "name": "Demo Engineer",
+                "avatar_url": "https://github.com/identicons/demo.png",
+                "public_repos": 14,
+                "followers": 45,
+                "bio": "Full-Stack Dev • React & Python",
+                "_demo": True,
+            },
+        }
+
+    try:
+        async with httpx.AsyncClient() as client:
+            r = await client.post(
+                "https://github.com/login/oauth/access_token",
+                json={
+                    "client_id": GITHUB_CLIENT_ID,
+                    "client_secret": GITHUB_CLIENT_SECRET,
+                    "code": body.code,
+                    "redirect_uri": GITHUB_REDIRECT,
+                },
+                headers={"Accept": "application/json"},
+                timeout=15,
+            )
+            data = r.json()
+            token = data.get("access_token")
+            if not token:
+                return {"success": False, "error": data.get("error_description", "OAuth failed")}
+
+            user_r = await client.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                timeout=15,
+            )
+            user = user_r.json()
+
+            return {
+                "success": True,
+                "username": user.get("login", ""),
+                "profile": {
+                    "login": user.get("login", ""),
+                    "name": user.get("name") or user.get("login", ""),
+                    "avatar_url": user.get("avatar_url", ""),
+                    "bio": user.get("bio", ""),
+                    "public_repos": user.get("public_repos", 0),
+                    "followers": user.get("followers", 0),
+                    "company": user.get("company", ""),
+                    "location": user.get("location", ""),
+                    "email": user.get("email", ""),
+                    "html_url": user.get("html_url", ""),
+                },
+            }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+# GitHub endpoint is declared earlier in file (before /api/profile/{profile_id}) — see above.
+
+# ═══════════════════════════════════════════════════════════════
+# TRUGEN INTERVIEW (MODULE 07)
+# ═══════════════════════════════════════════════════════════════
+
+@app.post("/api/trugen/start", tags=["TruGen Interview"])
+async def trugen_start(body: TruGenStartRequest):
+    gh = github_profile(body.github_username) if body.github_username else None
+    result = start_interview(body.candidate_name, body.job_role, gh, body.skills)
+    return {**result, "github_loaded": bool(gh and not gh.get("error"))}
+
+@app.post("/api/trugen/message", tags=["TruGen Interview"])
+async def trugen_message(body: TruGenMessageRequest):
+    gh = github_profile(body.github_username) if body.github_username else None
+    transcript = [*body.transcript, {"role": "user", "text": body.message}]
+    return interviewer_reply(transcript, body.candidate_name, body.job_role, gh, body.skills)
+
+@app.post("/api/trugen/evaluate", tags=["TruGen Interview"])
+async def trugen_evaluate(body: TruGenEvaluateRequest):
+    report = evaluate_interview(body.transcript, body.behavioral_signals, body.job_role, body.candidate_name)
+    saved = save_interview(body.interview_id, body.candidate_id, body.job_id, body.transcript, body.behavioral_signals, report, body.job_role)
+    return {"report": report, "saved": saved}
+
+@app.get("/api/trugen/interviews/{interview_id}", tags=["TruGen Interview"])
+async def trugen_get(interview_id: str):
+    row = get_interview(interview_id)
+    return row if row else {"error": "Interview not found"}
+
+# ═══════════════════════════════════════════════════════════════
+# HEALTH & UTILITIES
+# ═══════════════════════════════════════════════════════════════
+
+@app.get("/api/health", tags=["System"])
+async def health():
+    return {
+        "status": "healthy",
+        "service": "DataAxle TalentIQ",
+        "version": "2.0.0",
+        "supabase_configured": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_ANON_KEY")),
+        "groq_configured": bool(os.getenv("GROQ_API_KEY")),
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+    }
+
+if __name__ == "__main__":
+    import uvicorn
+    print("""\n    ============================================
+       DataAxle TalentIQ Backend API v2.0
+       http://127.0.0.1:8000/docs
+    ============================================\n""")
+    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
