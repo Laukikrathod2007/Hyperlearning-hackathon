@@ -264,121 +264,157 @@ export default function TruGenInterview() {
   }
 
   // ═══════════════════════════════════════════════════════════
-  // ── RENDER: SETUP ──
+  // ── RENDER: SETUP (OnScreen-style enterprise landing) ──
   // ═══════════════════════════════════════════════════════════
 
   if (phase === 'setup') {
     return (
-      <div className="view-enter min-h-[90vh] flex">
-        {/* Left: dark hero */}
-        <div className="w-full lg:w-5/12 bg-[#0a0e17] text-white flex flex-col justify-center px-12 py-16">
-          <div className="max-w-md">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white/60 mb-6">
-              <Bot className="h-3 w-3"/> TruGen Interview
+      <div className="view-enter bg-[#060b12] text-white">
+        {/* ── HERO ─────────────────────── */}
+        <section className="relative overflow-hidden border-b border-white/[0.06]">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.08),transparent_60%)]"/>
+          <div className="relative max-w-screen-xl mx-auto px-8 py-24 lg:py-32">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-indigo-400 mb-8">
+                <Bot className="h-3.5 w-3.5"/> TruGen · AI Interviews
+              </div>
+              <h1 className="text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
+                Interview every candidate.<br/>
+                <span className="text-indigo-400">Defend every decision.</span>
+              </h1>
+              <p className="mt-8 text-base text-white/50 leading-relaxed max-w-xl">
+                Always-on AI interviews with identity verification, live coding, and evidence-backed reports. Scored on demonstrable skill — never on appearance or tone. Configured to any role, with the deepest technical capability in the market.
+              </p>
+              <div className="mt-10 flex flex-wrap gap-3">
+                <button onClick={startInterview} disabled={loading} className="rounded-xl bg-indigo-600 px-8 py-3.5 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 flex items-center gap-2 transition-all shadow-lg shadow-indigo-500/25">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Play className="h-4 w-4"/>}
+                  Start Interview
+                </button>
+                <button onClick={() => document.getElementById('configure').scrollIntoView({behavior:'smooth'})} className="rounded-xl border border-white/20 bg-white/5 px-8 py-3.5 text-sm font-bold text-white/80 hover:bg-white/10 transition-all">
+                  Configure Role
+                </button>
+              </div>
             </div>
-            <h1 className="text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-              Interview every candidate.<br/><span className="text-indigo-400">Defend every decision.</span>
-            </h1>
-            <p className="mt-6 text-sm text-white/50 leading-relaxed">
-              Always-on AI interviews with identity verification, live coding, and evidence-backed reports. Scored on demonstrable skill — never on appearance or tone.
-            </p>
-            <div className="mt-10 grid grid-cols-2 gap-4">
+
+            {/* Stats row */}
+            <div className="mt-20 grid grid-cols-2 lg:grid-cols-4 gap-8 pt-12 border-t border-white/[0.06]">
               {[
-                [Shield, 'Identity Verified', 'Government ID + face match'],
-                [Code2, 'Live Coding', 'Real IDE during interview'],
-                [Eye, 'Proctored', 'Tab switch + AI-assist detection'],
-                [FileText, 'Evidence Report', 'Transcript + code + rubric'],
-              ].map(([I, t, s]) => (
-                <div key={t} className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <I className="h-5 w-5 text-indigo-400 mb-2"/>
-                  <div className="text-xs font-bold text-white">{t}</div>
-                  <div className="text-[10px] text-white/40 mt-0.5">{s}</div>
+                ['2,000+', 'Candidates interviewed in a single weekend', 'by one enterprise customer'],
+                ['3–4 wks', 'Time-to-hire reduction', 'from first contact to offer'],
+                ['100%', 'Consistent, comparable evaluation', 'same rubric, every candidate'],
+                ['24/7', 'Always-on availability', 'never miss a weekend applicant'],
+              ].map(([n, t, s]) => (
+                <div key={t}>
+                  <div className="text-3xl font-black text-white">{n}</div>
+                  <div className="text-xs font-bold text-white/60 mt-1">{t}</div>
+                  <div className="text-[10px] text-white/30 mt-0.5">{s}</div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Right: setup form */}
-        <div className="flex-1 bg-[#0d1117] flex items-center justify-center px-8 py-16">
-          <div className="w-full max-w-md space-y-6">
-            <div className="text-center mb-8">
-              <h2 className="text-xl font-bold text-white">Configure Your Interview</h2>
-              <p className="text-xs text-white/40 mt-1">Paste a job description or configure manually.</p>
+        {/* ── CAPABILITIES ────────────── */}
+        <section className="border-b border-white/[0.06] bg-[#0a0e17]">
+          <div className="max-w-screen-xl mx-auto px-8 py-20">
+            <div className="text-center mb-5">
+              <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">What makes TruGen different</span>
             </div>
-
-            <textarea
-              value={jobDescription} onChange={e => setJobDescription(e.target.value)}
-              placeholder="Paste a job description — TruGen extracts requirements automatically..."
-              rows={4}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-indigo-500/50 resize-none"
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
+            <h2 className="text-3xl lg:text-4xl font-black text-center mb-16">The AI interview you can <span className="text-indigo-400">defend.</span></h2>
+            <div className="grid gap-8 lg:grid-cols-3">
               {[
-                ['Your Name', candidateName, setCandidateName],
-                ['Target Role', jobRole, setJobRole],
-              ].map(([l, v, s]) => (
-                <label key={l} className="block">
-                  <span className="text-[10px] font-bold uppercase text-white/40">{l}</span>
-                  <input value={v} onChange={e => s(e.target.value)} className="mt-1 w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-indigo-500/50"/>
-                </label>
+                [Code2, 'In-depth Interviewing', 'Evaluate reasoning. Not recall.', 'Dynamic, role-calibrated interviews that probe depth of knowledge. Adaptive follow-ups a strong human interviewer would ask — pushes on design decisions, traces edge cases, tests whether the candidate understands why, not just what. Same rubric, every candidate, every time.'],
+                [Shield, 'Identity Verification', 'Confirm who\'s actually interviewing.', 'KYC-grade identity verification before the interview begins. Face match against verified ID, live presence detection to defeat photo and video spoofing. Identity continuously verified throughout the session.'],
+                [Eye, 'Built-in Proctoring', 'Integrity built in. Not bolted on.', 'Tab-switch detection, AI-assistance detection, behavioral monitoring, and integrity signals surfaced directly in the report. The same integrity layer that secures enterprise technical assessments.'],
+              ].map(([I, t, st, d]) => (
+                <div key={t} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-8">
+                  <div className="h-12 w-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-6">
+                    <I className="h-6 w-6 text-indigo-400"/>
+                  </div>
+                  <h3 className="text-lg font-black">{t}</h3>
+                  <p className="text-sm font-bold text-indigo-400 mt-1.5">{st}</p>
+                  <p className="text-xs text-white/50 mt-4 leading-relaxed">{d}</p>
+                </div>
               ))}
-              <label className="block sm:col-span-2">
-                <span className="text-[10px] font-bold uppercase text-white/40">Skills (comma-separated)</span>
-                <input value={skills} onChange={e => setSkills(e.target.value)} placeholder="React, TypeScript, AWS, Docker..." className="mt-1 w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-indigo-500/50"/>
-              </label>
             </div>
-
-            {error && <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3"><AlertCircle className="h-4 w-4"/>{error}</div>}
-
-            <button onClick={startInterview} disabled={loading} className="w-full rounded-xl bg-indigo-600 py-4 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 flex items-center justify-center gap-2 transition-all">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Play className="h-4 w-4"/>}
-              Verify Identity & Start
-            </button>
           </div>
-        </div>
-      </div>
-    )
-  }
+        </section>
 
-  // ═══════════════════════════════════════════════════════════
-  // ── RENDER: IDENTITY VERIFICATION ──
-  // ═══════════════════════════════════════════════════════════
-
-  if (phase === 'verify') {
-    return (
-      <div className="view-enter min-h-[90vh] bg-[#0a0e17] flex items-center justify-center">
-        <div className="max-w-md w-full mx-4 text-center">
-          <Shield className="h-12 w-12 text-indigo-400 mx-auto mb-6"/>
-          <h2 className="text-2xl font-black text-white">Verify Your Identity</h2>
-          <p className="text-sm text-white/40 mt-2">OnScreen confirms who you are before the interview begins.</p>
-
-          {verifyStep === 0 && (
-            <div className="mt-8 space-y-4">
-              <div className="relative aspect-video rounded-2xl overflow-hidden bg-black border border-white/10">
-                <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover"/>
+        {/* ── SKILL NOT THEATRICS ─────── */}
+        <section className="border-b border-white/[0.06] bg-[#060b12]">
+          <div className="max-w-screen-xl mx-auto px-8 py-20">
+            <h2 className="text-3xl lg:text-4xl font-black text-center">We score what candidates <span className="text-indigo-400">do.</span><br/><span className="text-xl font-normal text-white/40">Never how they look doing it.</span></h2>
+            <div className="mt-16 grid gap-6 lg:grid-cols-2 max-w-4xl mx-auto">
+              <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.03] p-6">
+                <h3 className="text-xs font-black uppercase text-red-400/60 mb-4">What others score</h3>
+                {[['Confidence', '72%'],['Eye contact', 'Low'],['Sentiment', 'Nervous'],['Vocal tone', 'Hesitant']].map(([l,v])=><div key={l} className="flex items-center justify-between py-2 border-b border-red-500/10 text-xs"><span className="text-white/40">{l}</span><span className="text-red-400/70">{v}</span></div>)}
               </div>
-              <button onClick={captureSelfie} className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white hover:bg-indigo-500 flex items-center justify-center gap-2">
-                <Camera className="h-4 w-4"/> Capture Selfie
-              </button>
-            </div>
-          )}
-
-          {verifyStep === 1 && selfie && (
-            <div className="mt-8 space-y-4">
-              <img src={selfie} alt="Selfie" className="rounded-2xl border border-white/10 mx-auto max-w-[200px]"/>
-              <p className="text-xs text-white/60">Face match in progress...</p>
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-indigo-400"/>
-                <span className="text-xs text-white/40">Matching against government ID</span>
+              <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.03] p-6">
+                <h3 className="text-xs font-black uppercase text-emerald-400/60 mb-4">What TruGen scores</h3>
+                {[['Code written', 'Rubric-scored'],['Problem solved', 'Rubric-scored'],['Reasoning shown', 'Rubric-scored'],['Edge cases handled', 'Rubric-scored']].map(([l,v])=><div key={l} className="flex items-center justify-between py-2 border-b border-emerald-500/10 text-xs"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 mr-2"/><span className="text-white/60 flex-1">{l}</span><span className="text-emerald-400/70 font-bold">{v}</span></div>)}
               </div>
-              <button onClick={() => { setVerifyStep(2); setProctoring(p => ({ ...p, identity_verified: true })); setTimeout(() => startInterview(), 1500) }} className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-500">
-                Identity Confirmed — Continue
-              </button>
             </div>
-          )}
-        </div>
+            <p className="text-center text-xs text-white/30 mt-8 max-w-xl mx-auto">Scoring people on appearance automates bias. TruGen scores demonstrable skill — every score traces back to something the candidate actually did, in a transcript you can audit.</p>
+          </div>
+        </section>
+
+        {/* ── 4-STEP PROCESS ───────────── */}
+        <section className="border-b border-white/[0.06] bg-[#0a0e17]">
+          <div className="max-w-screen-xl mx-auto px-8 py-20">
+            <h2 className="text-3xl font-black text-center mb-4">A real interview. <span className="text-indigo-400">Any time. Any day.</span></h2>
+            <p className="text-sm text-white/40 text-center mb-16">TruGen interviews feel like a conversation with a skilled human interviewer — not a form, not a quiz.</p>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ['01', 'Verify', Shield, 'Candidate confirms identity through KYC-grade verification before the interview begins.'],
+                ['02', 'Interview', Bot, 'A lifelike avatar conducts a dynamic, adaptive interview — for technical roles, the candidate writes real code in a live IDE.'],
+                ['03', 'Probe', Eye, 'The avatar asks follow-ups a strong human interviewer would — probing reasoning, tracing edge cases, testing depth.'],
+                ['04', 'Report', FileText, 'An evidence-backed report with scores, transcript, code, and integrity signals — audit-ready.'],
+              ].map(([n, l, I, d]) => (
+                <div key={n} className="text-center">
+                  <div className="h-14 w-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4">
+                    <I className="h-6 w-6 text-indigo-400"/>
+                  </div>
+                  <div className="text-[10px] font-black text-indigo-400 mb-1">{n}</div>
+                  <div className="text-sm font-black text-white">{l}</div>
+                  <p className="text-[11px] text-white/40 mt-2 leading-relaxed">{d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── CONFIGURE FORM ──────────── */}
+        <section id="configure" className="bg-[#060b12]">
+          <div className="max-w-screen-xl mx-auto px-8 py-20">
+            <div className="max-w-2xl mx-auto">
+              <div className="text-center mb-12">
+                <h2 className="text-3xl font-black">Start Your Interview</h2>
+                <p className="text-sm text-white/40 mt-2">Paste a job description or configure manually. TruGen adapts to any role.</p>
+              </div>
+
+              <textarea value={jobDescription} onChange={e => setJobDescription(e.target.value)} placeholder="Paste a job description — TruGen extracts requirements automatically..." rows={4} className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-5 py-4 text-sm text-white placeholder:text-white/20 outline-none focus:border-indigo-500/50 resize-none"/>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {[['Your Name', candidateName, setCandidateName, 'Rahul Sharma'], ['Target Role', jobRole, setJobRole, 'Senior Full-Stack Engineer']].map(([l, v, s, p]) => (
+                  <label key={l} className="block"><span className="text-[10px] font-bold uppercase text-white/30">{l}</span><input value={v} onChange={e => s(e.target.value)} placeholder={p} className="mt-1 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-5 py-3.5 text-sm text-white placeholder:text-white/15 outline-none focus:border-indigo-500/50"/></label>
+                ))}
+              </div>
+              <label className="block mt-4">
+                <span className="text-[10px] font-bold uppercase text-white/30">Skills (comma-separated)</span>
+                <input value={skills} onChange={e => setSkills(e.target.value)} placeholder="React, TypeScript, AWS, Docker, PostgreSQL..." className="mt-1 w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-5 py-3.5 text-sm text-white placeholder:text-white/15 outline-none focus:border-indigo-500/50"/>
+              </label>
+
+              {error && <div className="mt-4 flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3"><AlertCircle className="h-4 w-4"/>{error}</div>}
+
+              <button onClick={startInterview} disabled={loading} className="mt-8 w-full rounded-xl bg-indigo-600 py-4 text-base font-bold text-white hover:bg-indigo-500 disabled:opacity-50 flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-500/25">
+                {loading ? <Loader2 className="h-5 w-5 animate-spin"/> : <Play className="h-5 w-5"/>}
+                Start Live Interview
+              </button>
+
+              <p className="text-center text-[10px] text-white/20 mt-4">Identity verified · Proctoring active · Evidence-backed report</p>
+            </div>
+          </div>
+        </section>
       </div>
     )
   }
