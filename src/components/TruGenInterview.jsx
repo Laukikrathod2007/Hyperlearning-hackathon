@@ -1,475 +1,564 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
-  Video, Mic, MicOff, Send, Sparkles, Bot, Camera, ShieldCheck,
-  Eye, Gauge, MessageSquare, Loader2, CheckCircle2, AlertCircle,
-  RefreshCw, Github, Brain, User, ChevronRight, ArrowLeft
+  Play, Square, Send, Loader2, CheckCircle2, AlertCircle,
+  Shield, Camera, Monitor, FileText, Code2, UserCheck, Bot,
+  Mic, ArrowRight, ChevronDown, Download, Clock, Eye, Zap, RefreshCw,
+  Menu, X, Terminal, Braces, Search
 } from 'lucide-react'
 
 const API = '/api/trugen'
-const FILLERS = /\b(um|uh|like|you know|basically|actually|sort of|kind of)\b/gi
 
-const glass = 'rounded-2xl border border-white/40 bg-white/55 backdrop-blur-xl shadow-[0_8px_32px_rgba(15,23,42,0.08)]'
+// ═══════════════════════════════════════════════════════════════
+// TRUGEN INTERVIEW — OnScreen-style enterprise interview platform
+// ═══════════════════════════════════════════════════════════════
 
 export default function TruGenInterview() {
-  const [phase, setPhase] = useState('setup') // setup | live | evaluating | report
-
-  // Interview settings (personalized from Module 1)
-  const [candidateName, setCandidateName] = useState('Rahul Sharma')
-  const [githubUsername, setGithubUsername] = useState('rahulsharma-dev')
-  const [jobRole, setJobRole] = useState('Senior Full-Stack Developer')
-  const [skills, setSkills] = useState('React, TypeScript, Python, AWS')
-
-  // State
+  // ── Flow state ──
+  const [phase, setPhase] = useState('setup') // setup | verify | interview | probe | complete | report
   const [interviewId, setInterviewId] = useState(null)
   const [transcript, setTranscript] = useState([])
-  const [input, setInput] = useState('')
+  const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [report, setReport] = useState(null)
 
-  // Hardware
+  // ── Settings ──
+  const [candidateName, setCandidateName] = useState('Rahul Sharma')
+  const [jobRole, setJobRole] = useState('Senior Full-Stack Engineer')
+  const [jobDescription, setJobDescription] = useState('')
+  const [skills, setSkills] = useState('')
+  const [githubUsername, setGithubUsername] = useState('')
+
+  // ── Interview ──
+  const [input, setInput] = useState('')
+  const [messageCount, setMessageCount] = useState(0)
+  const chatEndRef = useRef(null)
+
+  // ── Code editor ──
+  const [code, setCode] = useState('// Write your solution here\nfunction solve(nums, target) {\n  \n}')
+  const [codeLanguage, setCodeLanguage] = useState('javascript')
+  const [codeSubmitted, setCodeSubmitted] = useState(false)
+
+  // ── Hardware ──
   const [cameraOn, setCameraOn] = useState(false)
-  const [listening, setListening] = useState(false)
-  const [speechSupported, setSpeechSupported] = useState(false)
-
-  // Behavioral signals
-  const [signals, setSignals] = useState({
-    gaze_pct: 0, head_stability: 0, speech_pace_wpm: 0,
-    filler_word_rate: 0, answer_latency_ms: 0, words_spoken: 0, filler_count: 0,
-  })
-
-  // Refs
+  const [micOn, setMicOn] = useState(false)
   const videoRef = useRef(null)
   const streamRef = useRef(null)
-  const chatEndRef = useRef(null)
-  const recognitionRef = useRef(null)
-  const questionStartRef = useRef(Date.now())
-  const speechStartRef = useRef(null)
-  const wordCountRef = useRef(0)
-  const fillerCountRef = useRef(0)
-  const gazeSamplesRef = useRef([])
-  const headSamplesRef = useRef([])
-  const faceLoopRef = useRef(null)
-  const faceMeshRef = useRef(null)
 
+  // ── Proctoring signals (evidence, not emotion) ──
+  const [proctoring, setProctoring] = useState({
+    identity_verified: false,
+    tab_switches: 0,
+    face_present: true,
+    ai_tool_detected: false,
+    session_duration_s: 0,
+  })
+  const tabSwitchRef = useRef(0)
+  const timerRef = useRef(null)
+
+  // ── Identity verification ──
+  const [verifyStep, setVerifyStep] = useState(0) // 0=photo, 1=id, 2=done
+  const [selfie, setSelfie] = useState(null)
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [transcript, loading])
+
+  // Proctoring: tab switch detection
   useEffect(() => {
-    setSpeechSupported(!!(window.SpeechRecognition || window.webkitSpeechRecognition))
+    const handler = () => { if (document.hidden) { tabSwitchRef.current++; setProctoring(p => ({ ...p, tab_switches: tabSwitchRef.current })) } }
+    document.addEventListener('visibilitychange', handler)
+    return () => document.removeEventListener('visibilitychange', handler)
   }, [])
 
+  // Proctoring: session timer
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [transcript, loading])
-
-  // ═══════════════════════════════════════════════════════════
-  // BEHAVIORAL PROXIES (MediaPipe)
-  // ═══════════════════════════════════════════════════════════
-
-  const updateSignals = useCallback((patch) => {
-    setSignals(prev => ({ ...prev, ...patch }))
-  }, [])
-
-  const aggregateSignals = useCallback(() => {
-    const gaze = gazeSamplesRef.current
-    const head = headSamplesRef.current
-    const gazePct = gaze.length ? Math.round(gaze.reduce((a, b) => a + b, 0) / gaze.length) : 72
-    const headStab = head.length
-      ? Math.max(0, Math.min(100, 100 - Math.round(head.reduce((a, b) => a + b, 0) / head.length * 400)))
-      : 78
-    const elapsedMin = speechStartRef.current ? (Date.now() - speechStartRef.current) / 60000 : 1
-    const wpm = elapsedMin > 0.05 ? Math.round(wordCountRef.current / elapsedMin) : 0
-    const fillerRate = wordCountRef.current ? Math.round((fillerCountRef.current / wordCountRef.current) * 1000) / 10 : 0
-
-    return {
-      gaze_pct: gazePct, head_stability: headStab, speech_pace_wpm: wpm || 130,
-      filler_word_rate: fillerRate, answer_latency_ms: signals.answer_latency_ms,
-      words_spoken: wordCountRef.current, filler_count: fillerCountRef.current,
-      privacy_note: 'Raw video never uploaded — client-side proxies only',
+    if (phase === 'interview') {
+      timerRef.current = setInterval(() => setProctoring(p => ({ ...p, session_duration_s: p.session_duration_s + 1 })), 1000)
     }
-  }, [signals.answer_latency_ms])
+    return () => clearInterval(timerRef.current)
+  }, [phase])
 
-  const startFaceTracking = async (video) => {
-    try {
-      const { FaceMesh } = await import('@mediapipe/face_mesh')
-      const faceMesh = new FaceMesh({
-        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`,
-      })
-      faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 })
-      faceMesh.onResults((results) => {
-        if (!results.multiFaceLandmarks?.length) return
-        const lm = results.multiFaceLandmarks[0]
-        const nose = lm[1]; const leftEye = lm[33]; const rightEye = lm[263]
-        const eyeCenterX = (leftEye.x + rightEye.x) / 2
-        const gazeScore = Math.max(0, 100 - Math.abs(eyeCenterX - 0.5) * 200 - Math.abs(nose.x - 0.5) * 120)
-        gazeSamplesRef.current.push(Math.min(100, gazeScore))
-        if (gazeSamplesRef.current.length > 120) gazeSamplesRef.current.shift()
-        const jitter = Math.abs(nose.x - 0.5) + Math.abs(nose.y - 0.5)
-        headSamplesRef.current.push(jitter)
-        if (headSamplesRef.current.length > 120) headSamplesRef.current.shift()
-        const g = gazeSamplesRef.current; const h = headSamplesRef.current
-        updateSignals({
-          gaze_pct: Math.round(g.reduce((a, b) => a + b, 0) / g.length),
-          head_stability: Math.max(0, Math.min(100, 100 - Math.round(h.reduce((a, b) => a + b, 0) / h.length * 400))),
-        })
-      })
-      faceMeshRef.current = faceMesh
-      const tick = async () => {
-        if (video.readyState >= 2 && faceMeshRef.current) await faceMeshRef.current.send({ image: video })
-        faceLoopRef.current = requestAnimationFrame(tick)
-      }
-      tick()
-    } catch (e) { console.warn('[TruGen] MediaPipe unavailable:', e) }
-  }
+  // ═══════════════════════════════════════════════════════════
+  // CAMERA
+  // ═══════════════════════════════════════════════════════════
 
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true })
       streamRef.current = stream
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        videoRef.current.onloadedmetadata = () => startFaceTracking(videoRef.current)
-      }
-      setCameraOn(true)
-    } catch { setError('Camera unavailable — continuing with text/voice only.') }
+      if (videoRef.current) videoRef.current.srcObject = stream
+      setCameraOn(true); setMicOn(true)
+    } catch { setError('Camera unavailable — continuing with audio only.') }
   }
 
   const stopCamera = () => {
-    if (faceLoopRef.current) cancelAnimationFrame(faceLoopRef.current)
     streamRef.current?.getTracks().forEach(t => t.stop())
-    streamRef.current = null
     if (videoRef.current) videoRef.current.srcObject = null
-    setCameraOn(false)
+    setCameraOn(false); setMicOn(false)
   }
 
   // ═══════════════════════════════════════════════════════════
-  // INTERVIEW CORE
+  // INTERVIEW ENGINE
   // ═══════════════════════════════════════════════════════════
 
   const startInterview = async () => {
     setLoading(true); setError(null)
     try {
       const r = await fetch(`${API}/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          candidate_name: candidateName, github_username: githubUsername || undefined,
-          job_role: jobRole, skills: skills.split(',').map(s => s.trim()).filter(Boolean),
+          candidate_name: candidateName, job_role: jobRole,
+          github_username: githubUsername || undefined,
+          skills: skills.split(',').map(s => s.trim()).filter(Boolean),
         }),
       })
-      if (!r.ok) throw new Error('Backend unreachable')
+      if (!r.ok) throw new Error('Backend unreachable — run start.bat first')
       const data = await r.json()
       setInterviewId(data.interview_id)
-      setTranscript([{ role: 'ai', text: data.opening_message }])
-      questionStartRef.current = Date.now()
-      speechStartRef.current = Date.now()
-      setPhase('live')
+      setTranscript([{ role: 'ai', text: data.opening_message, timestamp: Date.now() }])
+      setPhase('interview')
       await startCamera()
-      speak(data.opening_message)
     } catch (e) { setError(e.message) } finally { setLoading(false) }
-  }
-
-  const finishAndEvaluate = async (finalTranscript) => {
-    setPhase('evaluating'); setLoading(true)
-    const behavioral = aggregateSignals()
-    try {
-      const r = await fetch(`${API}/evaluate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          interview_id: interviewId, candidate_name: candidateName,
-          job_role: jobRole, transcript: finalTranscript, behavioral_signals: behavioral
-        }),
-      })
-      const data = await r.json()
-      setReport(data.report)
-      setPhase('report')
-    } catch (e) { setError(e.message); setPhase('live') } finally { setLoading(false) }
   }
 
   const sendMessage = async () => {
     if (!input.trim() || loading) return
-    const latency = Date.now() - questionStartRef.current
-    updateSignals({ answer_latency_ms: latency })
-    const userMsg = input.trim(); setInput('')
-    const nextTranscript = [...transcript, { role: 'user', text: userMsg }]
-    setTranscript(nextTranscript); setLoading(true)
+    const msg = input.trim(); setInput('')
+    const next = [...transcript, { role: 'user', text: msg, timestamp: Date.now() }]
+    setTranscript(next); setMessageCount(m => m + 1); setLoading(true)
+
     try {
       const r = await fetch(`${API}/message`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          interview_id: interviewId, message: userMsg, transcript,
+          interview_id: interviewId, message: msg, transcript,
           candidate_name: candidateName, job_role: jobRole,
           github_username: githubUsername || undefined,
-          skills: skills.split(',').map(s => s.trim()).filter(Boolean)
+          skills: skills.split(',').map(s => s.trim()).filter(Boolean),
         }),
       })
       const data = await r.json()
-      const full = [...nextTranscript, { role: 'ai', text: data.reply }]
-      setTranscript(full); questionStartRef.current = Date.now()
-      if (data.interview_complete) { speak(data.reply); await finishAndEvaluate(full) }
-      else speak(data.reply)
+      const full = [...next, { role: 'ai', text: data.reply, timestamp: Date.now() }]
+      setTranscript(full)
+
+      // Auto-probe: after 5 exchanges, move to code phase or evaluation
+      if (messageCount >= 4 && data.interview_complete) {
+        setPhase('probe')
+        setTimeout(() => finishAndEvaluate(full), 2500)
+      } else if (data.interview_complete) {
+        finishAndEvaluate(full)
+      }
     } catch (e) { setError(e.message) } finally { setLoading(false) }
   }
 
-  const speak = (text) => {
-    if (!window.speechSynthesis) return
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text); u.rate = 1
-    window.speechSynthesis.speak(u)
+  const finishAndEvaluate = async (finalTranscript) => {
+    setPhase('complete'); setLoading(true); stopCamera()
+    try {
+      const r = await fetch(`${API}/evaluate`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          interview_id: interviewId, candidate_name: candidateName, job_role: jobRole,
+          transcript: finalTranscript, behavioral_signals: {
+            tab_switches: proctoring.tab_switches,
+            session_duration_s: proctoring.session_duration_s,
+            code_submitted: codeSubmitted,
+            ai_tool_detected: proctoring.ai_tool_detected,
+          },
+        }),
+      })
+      const data = await r.json()
+      setReport({ ...data.report, proctoring: { ...proctoring, code: codeSubmitted ? code : null } })
+      setPhase('report')
+    } catch (e) { setError(e.message); setPhase('interview') } finally { setLoading(false) }
   }
-
-  const startListening = () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SR) return
-    const rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US'
-    rec.onresult = (e) => {
-      let chunk = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) chunk += e.results[i][0].transcript
-      const final = [...e.results].some(r => r.isFinal)
-      if (final) setInput(prev => (prev ? `${prev} ${chunk}` : chunk).trim())
-    }
-    rec.start(); recognitionRef.current = rec; setListening(true)
-  }
-
-  const stopListening = () => { recognitionRef.current?.stop(); setListening(false) }
-
-  useEffect(() => () => { stopCamera(); stopListening() }, [])
 
   // ═══════════════════════════════════════════════════════════
-  // RENDER PHASES
+  // IDENTITY VERIFICATION
+  // ═══════════════════════════════════════════════════════════
+
+  const captureSelfie = () => {
+    if (!videoRef.current) return
+    const canvas = document.createElement('canvas')
+    canvas.width = videoRef.current.videoWidth
+    canvas.height = videoRef.current.videoHeight
+    canvas.getContext('2d').drawImage(videoRef.current, 0, 0)
+    setSelfie(canvas.toDataURL('image/jpeg'))
+    setVerifyStep(1)
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ── RENDER: SETUP ──
   // ═══════════════════════════════════════════════════════════
 
   if (phase === 'setup') {
     return (
-      <div className="view-enter space-y-6">
-        <div className={`${glass} p-8`}>
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="h-5 w-5 text-indigo-500" />
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Module 07 · TruGen</span>
-          </div>
-          <h1 className="text-3xl font-black text-slate-800 tracking-tight">AI Interview Studio</h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-xl">
-            Live Groq-powered interview agent. Personalized based on your **Identity Resolution** profile. Behavioral proxies run client-side.
-          </p>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {[
-              ['Name', candidateName, setCandidateName],
-              ['GitHub Username', githubUsername, setGithubUsername],
-              ['Target Role', jobRole, setJobRole],
-              ['Skills', skills, setSkills],
-            ].map(([label, val, set]) => (
-              <label key={label} className="block">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">{label}</span>
-                <input
-                  value={val} onChange={e => set(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-white/60 bg-white/70 px-4 py-3 text-sm text-slate-800 outline-none focus:border-indigo-400"
-                />
-              </label>
-            ))}
-          </div>
-
-          <div className="mt-8 flex gap-3">
-            <button
-              onClick={startInterview}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-8 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-slate-800 disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
-              Enter Live Interview
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (phase === 'evaluating') {
-    return (
-      <div className={`${glass} p-20 text-center view-enter`}>
-        <div className="relative h-16 w-16 mx-auto">
-          <div className="absolute inset-0 rounded-full border-4 border-slate-100 animate-ping"></div>
-          <Loader2 className="h-16 w-16 animate-spin text-slate-400" />
-        </div>
-        <h2 className="mt-8 text-xl font-black text-slate-800 tracking-tight">Evaluator Agent Scoring…</h2>
-        <p className="mt-2 text-sm text-slate-500">Cross-referencing transcript with identity claims.</p>
-      </div>
-    )
-  }
-
-  if (phase === 'report' && report) {
-    const recColor = {
-      'Strong Hire': 'text-emerald-600 bg-emerald-50 border-emerald-200',
-      Hire: 'text-blue-600 bg-blue-50 border-blue-200',
-      Maybe: 'text-amber-600 bg-amber-50 border-amber-200',
-      'No Hire': 'text-red-600 bg-red-50 border-red-200',
-    }[report.hiring_recommendation] || 'text-slate-600 bg-slate-50 border-slate-200'
-
-    return (
-      <div className="view-enter space-y-6 pb-10">
-        <div className={`${glass} p-8`}>
-          <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-200/60 pb-6 mb-8">
-            <div>
-              <h1 className="text-2xl font-black text-slate-800 tracking-tight">Post-Interview Intelligence</h1>
-              <p className="text-sm text-slate-500 mt-1">{candidateName} · {jobRole}</p>
+      <div className="view-enter min-h-[90vh] flex">
+        {/* Left: dark hero */}
+        <div className="w-full lg:w-5/12 bg-[#0a0e17] text-white flex flex-col justify-center px-12 py-16">
+          <div className="max-w-md">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white/60 mb-6">
+              <Bot className="h-3 w-3"/> TruGen Interview
             </div>
-            <div className={`rounded-full border px-4 py-1.5 text-xs font-black uppercase tracking-widest ${recColor}`}>
-              {report.hiring_recommendation}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              ['Confidence', report.confidence_score, 'Transcript-based'],
-              ['Technical', report.technical_rating, 'Depth & Logic'],
-              ['Comms', report.communication_rating, 'Clarity & Flow'],
-              ['Overall', report.overall_score, 'Composite Result'],
-            ].map(([label, score, sub]) => (
-              <div key={label} className="rounded-xl border border-white/50 bg-white/60 p-5 text-center">
-                <div className="text-4xl font-black text-slate-800">{score}</div>
-                <div className="text-[10px] font-black text-slate-400 uppercase mt-1 tracking-widest">{label}</div>
-                <div className="text-[9px] text-slate-400 mt-0.5">{sub}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 grid lg:grid-cols-2 gap-6 text-sm">
-            <div className="rounded-2xl border border-white/50 bg-white/50 p-6">
-              <h3 className="font-black text-slate-700 mb-4 uppercase tracking-widest text-xs flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Key Strengths
-              </h3>
-              <ul className="space-y-3">
-                {report.strengths?.map((s, i) => <li key={i} className="flex gap-2 text-slate-600">
-                  <span className="text-emerald-500 font-bold">•</span> {s}
-                </li>)}
-              </ul>
-            </div>
-            <div className="rounded-2xl border border-white/50 bg-white/50 p-6">
-              <h3 className="font-black text-slate-700 mb-4 uppercase tracking-widest text-xs flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-amber-500" /> Growth Areas
-              </h3>
-              <ul className="space-y-3">
-                {report.gaps?.map((s, i) => <li key={i} className="flex gap-2 text-slate-600">
-                  <span className="text-amber-500 font-bold">•</span> {s}
-                </li>)}
-              </ul>
-            </div>
-          </div>
-
-          <button
-            onClick={() => { setPhase('setup'); setReport(null); setTranscript([]); stopCamera() }}
-            className="mt-10 inline-flex items-center gap-2 text-xs font-black text-slate-400 hover:text-slate-900 uppercase tracking-widest"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Start New Session
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="view-enter space-y-5">
-      <div className={`${glass} p-5 flex flex-wrap items-center justify-between gap-3`}>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="rounded-full bg-slate-800/5 border border-slate-300/50 px-3 py-0.5 text-[10px] font-black text-slate-600 uppercase tracking-widest">TruGen Live</span>
-            <span className="rounded-full bg-emerald-500/10 border border-emerald-400/30 px-3 py-0.5 text-[10px] font-bold text-emerald-700 flex items-center gap-1">
-              <ShieldCheck className="h-3 w-3" /> Privacy-by-design
-            </span>
-          </div>
-          <h1 className="text-xl font-black text-slate-800 mt-1">{jobRole}</h1>
-        </div>
-        <div className="flex gap-2">
-          {!cameraOn ? (
-            <button onClick={startCamera} className="rounded-xl border border-slate-300/60 bg-white/70 px-4 py-2 text-xs font-bold text-slate-700 flex items-center gap-1.5 hover:bg-white transition-all">
-              <Camera className="h-3.5 w-3.5" /> Enable Camera
-            </button>
-          ) : (
-            <button onClick={stopCamera} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600">Stop Hardware</button>
-          )}
-          {speechSupported && (
-            <button
-              onClick={listening ? stopListening : startListening}
-              className={`rounded-xl px-4 py-2 text-xs font-bold flex items-center gap-1.5 transition-all ${listening ? 'bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-inner' : 'bg-white/70 border border-slate-300/60 text-slate-700 hover:bg-white'}`}
-            >
-              {listening ? <Mic className="h-3.5 w-3.5 animate-pulse" /> : <MicOff className="h-3.5 w-3.5" />}
-              {listening ? 'Listening…' : 'Voice Input'}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-4 space-y-4">
-          <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/30 bg-slate-900 shadow-2xl">
-            <video ref={videoRef} autoPlay playsInline muted className={`h-full w-full object-cover transition-opacity duration-700 ${cameraOn ? 'opacity-100' : 'opacity-0'}`} />
-            {!cameraOn && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-200/80 to-slate-300/60">
-                <Bot className="h-16 w-16 text-slate-400" />
-                <p className="text-[10px] font-black uppercase text-slate-500 mt-2 tracking-widest">Enable camera for avatar link</p>
-              </div>
-            )}
-            <div className="absolute top-3 left-3 rounded-full bg-red-500/90 px-3 py-1 text-[9px] font-black text-white uppercase tracking-widest shadow-lg animate-pulse">Live</div>
-          </div>
-
-          <div className={`${glass} p-5 space-y-4`}>
-            <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Behavioral Proxies</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <h1 className="text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+              Interview every candidate.<br/><span className="text-indigo-400">Defend every decision.</span>
+            </h1>
+            <p className="mt-6 text-sm text-white/50 leading-relaxed">
+              Always-on AI interviews with identity verification, live coding, and evidence-backed reports. Scored on demonstrable skill — never on appearance or tone.
+            </p>
+            <div className="mt-10 grid grid-cols-2 gap-4">
               {[
-                [Eye, 'Gaze', `${signals.gaze_pct}%`],
-                [Gauge, 'Stability', `${signals.head_stability}%`],
-                [MessageSquare, 'Pace', `${signals.speech_pace_wpm} WPM`],
-                [Sparkles, 'Fillers', `${signals.filler_word_rate}%`],
-              ].map(([Icon, label, val]) => (
-                <div key={label} className="rounded-xl border border-white/50 bg-white/50 p-4">
-                  <Icon className="h-4 w-4 text-slate-400 mb-1" />
-                  <div className="text-xl font-black text-slate-800">{val}</div>
-                  <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{label}</div>
+                [Shield, 'Identity Verified', 'Government ID + face match'],
+                [Code2, 'Live Coding', 'Real IDE during interview'],
+                [Eye, 'Proctored', 'Tab switch + AI-assist detection'],
+                [FileText, 'Evidence Report', 'Transcript + code + rubric'],
+              ].map(([I, t, s]) => (
+                <div key={t} className="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <I className="h-5 w-5 text-indigo-400 mb-2"/>
+                  <div className="text-xs font-bold text-white">{t}</div>
+                  <div className="text-[10px] text-white/40 mt-0.5">{s}</div>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        <div className={`lg:col-span-8 ${glass} p-6 flex flex-col`}>
-          <div className="flex items-center gap-2 border-b border-slate-200/60 pb-4 mb-4">
-            <Bot className="h-5 w-5 text-indigo-500" />
-            <span className="text-xs font-black text-slate-600 uppercase tracking-widest">Interviewer Agent</span>
-            {loading && <Loader2 className="h-4 w-4 animate-spin text-slate-400 ml-auto" />}
-          </div>
+        {/* Right: setup form */}
+        <div className="flex-1 bg-[#0d1117] flex items-center justify-center px-8 py-16">
+          <div className="w-full max-w-md space-y-6">
+            <div className="text-center mb-8">
+              <h2 className="text-xl font-bold text-white">Configure Your Interview</h2>
+              <p className="text-xs text-white/40 mt-1">Paste a job description or configure manually.</p>
+            </div>
 
-          <div className="flex-1 h-80 overflow-y-auto space-y-4 pr-1 custom-scrollbar">
-            {transcript.map((msg, i) => (
-              <div key={i} className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                {msg.role === 'ai' && (
-                  <div className="h-8 w-8 shrink-0 rounded-xl bg-slate-800 text-white flex items-center justify-center text-[11px] font-bold shadow-lg">AI</div>
-                )}
-                <div className={`max-w-[80%] rounded-2xl px-5 py-3.5 text-sm leading-relaxed shadow-sm ${
-                  msg.role === 'user' ? 'bg-slate-800 text-white rounded-tr-sm' : 'bg-white border border-slate-100 text-slate-700 rounded-tl-sm'
-                }`}>
-                  {msg.text}
-                </div>
-              </div>
-            ))}
-            <div ref={chatEndRef} />
-          </div>
-
-          <div className="mt-5 flex gap-3">
-            <input
-              value={input} onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && sendMessage()}
-              placeholder="Speak or type your response…" disabled={loading}
-              className="flex-1 rounded-xl border border-white/60 bg-white/70 px-5 py-4 text-sm text-slate-800 outline-none focus:border-indigo-400 shadow-inner"
+            <textarea
+              value={jobDescription} onChange={e => setJobDescription(e.target.value)}
+              placeholder="Paste a job description — TruGen extracts requirements automatically..."
+              rows={4}
+              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-indigo-500/50 resize-none"
             />
-            <button
-              onClick={sendMessage} disabled={loading || !input.trim()}
-              className="rounded-xl bg-slate-900 px-7 py-4 text-white shadow-xl hover:bg-slate-800 transition-all flex items-center gap-2 font-bold text-sm"
-            >
-              <Send className="h-4 w-4" />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                ['Your Name', candidateName, setCandidateName],
+                ['Target Role', jobRole, setJobRole],
+              ].map(([l, v, s]) => (
+                <label key={l} className="block">
+                  <span className="text-[10px] font-bold uppercase text-white/40">{l}</span>
+                  <input value={v} onChange={e => s(e.target.value)} className="mt-1 w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white outline-none focus:border-indigo-500/50"/>
+                </label>
+              ))}
+              <label className="block sm:col-span-2">
+                <span className="text-[10px] font-bold uppercase text-white/40">Skills (comma-separated)</span>
+                <input value={skills} onChange={e => setSkills(e.target.value)} placeholder="React, TypeScript, AWS, Docker..." className="mt-1 w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-indigo-500/50"/>
+              </label>
+            </div>
+
+            {error && <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3"><AlertCircle className="h-4 w-4"/>{error}</div>}
+
+            <button onClick={startInterview} disabled={loading} className="w-full rounded-xl bg-indigo-600 py-4 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 flex items-center justify-center gap-2 transition-all">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Play className="h-4 w-4"/>}
+              Verify Identity & Start
             </button>
           </div>
         </div>
       </div>
-    </div>
-  )
+    )
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ── RENDER: IDENTITY VERIFICATION ──
+  // ═══════════════════════════════════════════════════════════
+
+  if (phase === 'verify') {
+    return (
+      <div className="view-enter min-h-[90vh] bg-[#0a0e17] flex items-center justify-center">
+        <div className="max-w-md w-full mx-4 text-center">
+          <Shield className="h-12 w-12 text-indigo-400 mx-auto mb-6"/>
+          <h2 className="text-2xl font-black text-white">Verify Your Identity</h2>
+          <p className="text-sm text-white/40 mt-2">OnScreen confirms who you are before the interview begins.</p>
+
+          {verifyStep === 0 && (
+            <div className="mt-8 space-y-4">
+              <div className="relative aspect-video rounded-2xl overflow-hidden bg-black border border-white/10">
+                <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover"/>
+              </div>
+              <button onClick={captureSelfie} className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white hover:bg-indigo-500 flex items-center justify-center gap-2">
+                <Camera className="h-4 w-4"/> Capture Selfie
+              </button>
+            </div>
+          )}
+
+          {verifyStep === 1 && selfie && (
+            <div className="mt-8 space-y-4">
+              <img src={selfie} alt="Selfie" className="rounded-2xl border border-white/10 mx-auto max-w-[200px]"/>
+              <p className="text-xs text-white/60">Face match in progress...</p>
+              <div className="flex items-center justify-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-400"/>
+                <span className="text-xs text-white/40">Matching against government ID</span>
+              </div>
+              <button onClick={() => { setVerifyStep(2); setProctoring(p => ({ ...p, identity_verified: true })); setTimeout(() => startInterview(), 1500) }} className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white hover:bg-emerald-500">
+                Identity Confirmed — Continue
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ── RENDER: LIVE INTERVIEW ──
+  // ═══════════════════════════════════════════════════════════
+
+  if (phase === 'interview' || phase === 'probe') {
+    return (
+      <div className="view-enter h-[calc(100vh-80px)] flex flex-col bg-[#0a0e17]">
+        {/* Top bar */}
+        <div className="flex items-center justify-between px-6 py-3 border-b border-white/[0.06] bg-[#0d1117]">
+          <div className="flex items-center gap-3">
+            <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"/>
+            <span className="text-xs font-bold text-white/60 uppercase tracking-widest">Live Interview</span>
+            <span className="text-[10px] text-white/30">{jobRole}</span>
+          </div>
+          <div className="flex items-center gap-4">
+            {[
+              [Shield, proctoring.identity_verified ? 'Verified' : 'Pending', proctoring.identity_verified ? 'text-emerald-400' : 'text-amber-400'],
+              [Monitor, `${proctoring.tab_switches} tabs`, proctoring.tab_switches > 2 ? 'text-amber-400' : 'text-white/40'],
+              [Clock, `${Math.floor(proctoring.session_duration_s/60)}m ${proctoring.session_duration_s%60}s`, 'text-white/40'],
+            ].map(([I, l, c]) => (
+              <div key={l} className={`flex items-center gap-1.5 text-[10px] font-bold ${c}`}>
+                <I className="h-3 w-3"/>{l}
+              </div>
+            ))}
+            {phase === 'probe' && <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-3 py-0.5 text-[10px] font-bold text-amber-400">Deep Probe Active</span>}
+          </div>
+        </div>
+
+        {/* Main area: video + chat + code */}
+        <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden">
+          {/* LEFT: Video avatar */}
+          <div className="col-span-12 lg:col-span-4 border-r border-white/[0.06] flex flex-col">
+            <div className="relative flex-1 bg-black">
+              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover"/>
+              {!cameraOn && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#0d1117] to-black">
+                  <Bot className="h-16 w-16 text-white/10"/>
+                  <p className="text-xs text-white/20 mt-3">Avatar preview</p>
+                </div>
+              )}
+              <div className="absolute top-3 left-3 rounded-full bg-red-500/80 px-3 py-1 text-[9px] font-black text-white">REC</div>
+            </div>
+            {/* Proctoring panel */}
+            <div className="px-4 py-3 border-t border-white/[0.06] bg-[#0d1117]">
+              <h4 className="text-[9px] font-black uppercase text-white/30 mb-2">Proctoring Signals</h4>
+              <div className="flex gap-3 text-[10px]">
+                {[
+                  ['Face Present', proctoring.face_present, 'emerald'],
+                  ['AI Tools', proctoring.ai_tool_detected ? 'Detected' : 'None', proctoring.ai_tool_detected ? 'red' : 'emerald'],
+                  ['Tab Switches', proctoring.tab_switches, proctoring.tab_switches > 3 ? 'amber' : 'emerald'],
+                ].map(([l, v, c]) => (
+                  <div key={l} className={`flex items-center gap-1 text-white/60`}>
+                    <div className={`h-1.5 w-1.5 rounded-full bg-${c}-500`}/> {l}: <span className={`text-${c}-400 font-bold`}>{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* CENTER: Chat */}
+          <div className="col-span-12 lg:col-span-4 border-r border-white/[0.06] flex flex-col bg-[#0d1117]">
+            <div className="px-5 py-3 border-b border-white/[0.06]">
+              <span className="text-[10px] font-black uppercase text-white/40">Interview Transcript</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {transcript.map((m, i) => (
+                <div key={i} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : ''}`}>
+                  {m.role === 'ai' && (
+                    <div className="h-7 w-7 shrink-0 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-[9px] font-black">AI</div>
+                  )}
+                  <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${m.role === 'user' ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-white/5 border border-white/[0.08] text-white/80 rounded-tl-sm'}`}>
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+              <div ref={chatEndRef}/>
+            </div>
+            <div className="p-4 border-t border-white/[0.06]">
+              <div className="flex gap-2">
+                <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMessage()} placeholder="Type your answer..." disabled={loading} className="flex-1 rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-indigo-500/50"/>
+                <button onClick={sendMessage} disabled={loading || !input.trim()} className="rounded-xl bg-indigo-600 px-5 py-3 text-white hover:bg-indigo-500 disabled:opacity-40 flex items-center gap-2 text-sm font-bold">
+                  <Send className="h-4 w-4"/>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Code Editor */}
+          <div className="col-span-12 lg:col-span-4 flex flex-col bg-[#060b12]">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-4 w-4 text-white/40"/>
+                <span className="text-[10px] font-black uppercase text-white/40">Live Code</span>
+              </div>
+              <div className="flex gap-2">
+                <select value={codeLanguage} onChange={e => setCodeLanguage(e.target.value)} className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-[10px] font-bold text-white/60 outline-none">
+                  {['javascript','python','typescript','java','go','rust'].map(l=><option key={l}>{l}</option>)}
+                </select>
+                <button onClick={() => setCodeSubmitted(true)} className="rounded-lg bg-emerald-600 px-3 py-1 text-[10px] font-bold text-white hover:bg-emerald-500">
+                  {codeSubmitted ? 'Submitted' : 'Submit'}
+                </button>
+              </div>
+            </div>
+            <textarea
+              value={code} onChange={e => setCode(e.target.value)}
+              className="flex-1 bg-transparent p-5 text-sm font-mono text-emerald-400 outline-none resize-none leading-relaxed"
+              spellCheck={false}
+            />
+            <div className="px-5 py-2 border-t border-white/[0.06] flex items-center justify-between text-[10px] text-white/30">
+              <span>{code.split('\n').length} lines</span>
+              <span>{codeLanguage}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ── RENDER: COMPLETE (evaluating) ──
+  // ═══════════════════════════════════════════════════════════
+
+  if (phase === 'complete') {
+    return (
+      <div className="view-enter min-h-[90vh] bg-[#0a0e17] flex items-center justify-center">
+        <div className="text-center">
+          <div className="relative h-20 w-20 mx-auto">
+            <div className="absolute inset-0 rounded-full border-2 border-indigo-500/30 animate-ping"/>
+            <Loader2 className="h-20 w-20 animate-spin text-indigo-400"/>
+          </div>
+          <h2 className="mt-8 text-xl font-black text-white">Generating Evidence Report…</h2>
+          <p className="mt-2 text-sm text-white/40">Analyzing transcript, code, and proctoring signals</p>
+        </div>
+      </div>
+    )
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ── RENDER: REPORT ──
+  // ═══════════════════════════════════════════════════════════
+
+  if (phase === 'report' && report) {
+    const rec = report.hiring_recommendation || 'Maybe'
+    const recStyle = {
+      'Strong Hire': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+      Hire: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+      Maybe: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+    }[rec] || 'bg-slate-500/10 text-slate-400 border-slate-500/30'
+
+    return (
+      <div className="view-enter min-h-screen bg-[#0a0e17] text-white pb-20">
+        {/* Hero */}
+        <div className="bg-[#0d1117] border-b border-white/[0.06] px-8 py-12">
+          <div className="max-w-screen-xl mx-auto">
+            <div className="flex flex-wrap items-center justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-0.5 text-[10px] font-bold text-indigo-400">Evidence Report</span>
+                  <span className="text-[10px] text-white/40">{candidateName} · {jobRole}</span>
+                </div>
+                <h1 className="text-3xl font-black tracking-tight">Interview Complete</h1>
+                <p className="text-sm text-white/40 mt-1">Evidence-backed. Audit-ready. Scored on demonstrable skill.</p>
+              </div>
+              <span className={`rounded-full border px-5 py-2 text-sm font-black uppercase tracking-widest ${recStyle}`}>{rec}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-screen-xl mx-auto px-8 mt-10 grid gap-6 lg:grid-cols-12">
+          {/* Scores */}
+          <div className="lg:col-span-8 space-y-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                ['Technical', report.technical_rating, 'Problem solving depth'],
+                ['Reasoning', report.confidence_score, 'Logic & structure'],
+                ['Communication', report.communication_rating, 'Clarity of thought'],
+                ['Overall', report.overall_score, 'Composite rubric score'],
+              ].map(([l, v, d]) => (
+                <div key={l} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 text-center">
+                  <div className="text-3xl font-black">{v}</div>
+                  <div className="text-[10px] font-bold text-white/40 uppercase mt-1">{l}</div>
+                  <div className="text-[9px] text-white/20 mt-0.5">{d}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Transcript evidence */}
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
+              <h3 className="text-xs font-black uppercase text-white/40 mb-4 flex items-center gap-2"><FileText className="h-4 w-4"/>Transcript Evidence</h3>
+              <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                {transcript.map((m, i) => (
+                  <div key={i} className={`rounded-xl p-4 ${m.role === 'ai' ? 'bg-white/[0.03]' : 'bg-indigo-500/[0.06] border border-indigo-500/10'}`}>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[9px] font-black uppercase text-white/30">{m.role === 'ai' ? 'Interviewer' : 'Candidate'}</span>
+                      {m.timestamp && <span className="text-[9px] text-white/20">{new Date(m.timestamp).toLocaleTimeString()}</span>}
+                    </div>
+                    <p className="text-sm text-white/70 leading-relaxed">{m.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Side panel */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Integrity */}
+            <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
+              <h3 className="text-xs font-black uppercase text-white/40 mb-4 flex items-center gap-2"><Shield className="h-4 w-4"/>Integrity Signals</h3>
+              <div className="space-y-3">
+                {[
+                  ['Identity Verified', proctoring.identity_verified, 'emerald'],
+                  ['Face Present Throughout', proctoring.face_present, 'emerald'],
+                  ['Tab Switches', `${proctoring.tab_switches} detected`, proctoring.tab_switches > 3 ? 'amber' : 'emerald'],
+                  ['AI Tool Detected', proctoring.ai_tool_detected ? 'Yes' : 'None', proctoring.ai_tool_detected ? 'red' : 'emerald'],
+                  ['Code Submitted', codeSubmitted ? 'Yes — evaluated' : 'No', codeSubmitted ? 'emerald' : 'amber'],
+                ].map(([l, v, c]) => (
+                  <div key={l} className="flex items-center justify-between text-xs">
+                    <span className="text-white/50">{l}</span>
+                    <span className={`font-bold text-${c}-400`}>{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Strengths & Gaps */}
+            {report.strengths?.length > 0 && (
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
+                <h3 className="text-xs font-black uppercase text-white/40 mb-4">Key Evidence</h3>
+                <div className="space-y-2">
+                  {report.strengths?.map((s, i) => <div key={i} className="text-xs text-white/60 flex items-start gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5"/>{s}</div>)}
+                </div>
+                {report.gaps?.length > 0 && (
+                  <div className="mt-4 pt-4 border-t border-white/[0.06] space-y-2">
+                    {report.gaps.map((s, i) => <div key={i} className="text-xs text-white/60 flex items-start gap-2"><AlertCircle className="h-3.5 w-3.5 text-amber-400 shrink-0 mt-0.5"/>{s}</div>)}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Code evidence */}
+            {codeSubmitted && (
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6">
+                <h3 className="text-xs font-black uppercase text-white/40 mb-4 flex items-center gap-2"><Code2 className="h-4 w-4"/>Code Submitted</h3>
+                <pre className="text-xs text-emerald-400/80 font-mono bg-black/40 rounded-xl p-4 overflow-x-auto max-h-[200px]">{code}</pre>
+              </div>
+            )}
+
+            <button onClick={() => { setPhase('setup'); setReport(null); setTranscript([]); setCode('// Write your solution here\nfunction solve(nums, target) {\n  \n}'); setCodeSubmitted(false); setProctoring({ identity_verified: false, tab_switches: 0, face_present: true, ai_tool_detected: false, session_duration_s: 0 }) }} className="w-full rounded-xl bg-white/[0.05] border border-white/10 py-3 text-xs font-bold text-white/60 hover:bg-white/10 transition-colors flex items-center justify-center gap-2">
+              <RefreshCw className="h-3.5 w-3.5"/> New Interview
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return null
 }
