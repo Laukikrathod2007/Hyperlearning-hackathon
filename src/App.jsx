@@ -3,6 +3,7 @@ import LeftSidebarRail    from './components/LeftSidebarRail'
 import Navbar             from './components/Navbar'
 import LandingPage        from './components/LandingPage'
 import ProfileBuilder     from './components/ProfileBuilder'     // M01 — Profile Builder
+import CareerGuidance     from './components/CareerGuidance'     // M04 — Career Guidance
 import RecruiterStudio    from './components/RecruiterStudio'     // M08 — Recruiter Studio
 import TruGenInterview    from './components/TruGenInterview'     // M07 — TruGen AI Interview
 import PitchAnalyzer      from './components/PitchAnalyzer'       // M09 — PPT Analyzer
@@ -23,6 +24,7 @@ import ErrorBoundary      from './components/ErrorBoundary'
 const VIEWS = {
   // —— Applicant views ——
   profile:  ProfileBuilder,        // M01 — Data Axle Identity Resolution
+  career:   CareerGuidance,        // M04 — AI Career Guidance
   home:     ProfileBuilder,        // M01 — Same, quick-access alias
 
   // —— Recruiter views ——

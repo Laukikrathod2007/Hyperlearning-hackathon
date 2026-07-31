@@ -329,6 +329,26 @@ async def profile_github_ingest(profile_data: dict = BodyField(...), user_id: st
         return {"success": False, "error": str(e)}
 
 # ═══════════════════════════════════════════════════════════════
+# CAREER GUIDANCE (MODULE 04)
+# ═══════════════════════════════════════════════════════════════
+
+from services.career_service import generate_career_guidance
+
+class CareerRequest(BaseModel):
+    fused_profile: dict = Field(default_factory=dict)
+    target_role: str = "Senior Software Engineer"
+    candidate: dict = Field(default_factory=dict)
+
+@app.post("/api/career/guidance", tags=["Career Guidance"])
+async def career_guidance(body: CareerRequest):
+    """Generate full career guidance report: skill gaps, salary, certs, roadmap."""
+    return generate_career_guidance(
+        fused_profile=body.fused_profile if body.fused_profile else None,
+        target_role=body.target_role,
+        candidate=body.candidate if body.candidate else None,
+    )
+
+# ═══════════════════════════════════════════════════════════════
 # TRUGEN INTERVIEW (MODULE 07)
 # ═══════════════════════════════════════════════════════════════
 

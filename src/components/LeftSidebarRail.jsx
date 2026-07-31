@@ -6,9 +6,9 @@ import { Sparkles, Compass, Home, FileText, Brain, Video, Shield, BarChart3, Tro
 
 const APPLICANT_NAV = [
   { id: 'profile',  label: 'Profile',      icon: Sparkles },  // M01
-  { id: 'mercor',   label: 'Explore Jobs', icon: Compass  },
-  { id: 'home',     label: 'Home',         icon: Home     },
-  { id: 'tracker',  label: 'Applications', icon: FileText },
+  { id: 'career',   label: 'Career',       icon: BarChart3},  // M04
+  { id: 'mercor',   label: 'Jobs',         icon: Compass  },
+  { id: 'tracker',  label: 'Applied',      icon: FileText },
 ]
 
 const RECRUITER_NAV = [
