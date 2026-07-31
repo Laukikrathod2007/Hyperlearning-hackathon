@@ -5,6 +5,7 @@ import {
   Mic, ArrowRight, ChevronDown, Download, Clock, Eye, Zap, RefreshCw,
   Menu, X, Terminal, Braces, Search, Gauge
 } from 'lucide-react'
+import TruGenAvatar from './TruGenAvatar'
 
 const API = '/api/trugen'
 const FILLERS = /\b(um|uh|like|you know|basically|actually|sort of|kind of)\b/gi
@@ -449,17 +450,53 @@ export default function TruGenInterview() {
 
         {/* Main area: video + chat + code */}
         <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden">
-          {/* LEFT: Video avatar */}
+          {/* LEFT: Avatar + video PIP */}
           <div className="col-span-12 lg:col-span-4 border-r border-white/[0.06] flex flex-col">
-            <div className="relative flex-1 bg-black">
-              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover"/>
-              {!cameraOn && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#0d1117] to-black">
-                  <Bot className="h-16 w-16 text-white/10"/>
-                  <p className="text-xs text-white/20 mt-3">Avatar preview</p>
+            <div className="relative flex-1 bg-gradient-to-b from-[#0f1117] via-[#0a0c12] to-black flex items-center justify-center overflow-hidden">
+              {/* Subtle background particles */}
+              <div className="absolute inset-0 opacity-30">
+                {[...Array(8)].map((_, i) => (
+                  <div key={i} className="absolute rounded-full bg-indigo-500/20"
+                    style={{
+                      width: `${2 + Math.random() * 3}px`, height: `${2 + Math.random() * 3}px`,
+                      left: `${10 + Math.random() * 80}%`, top: `${10 + Math.random() * 80}%`,
+                      animation: `float ${3 + Math.random() * 4}s ease-in-out infinite`,
+                      animationDelay: `${Math.random() * 2}s`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              {/* TruGen Avatar */}
+              <div className="relative z-10">
+                <TruGenAvatar speaking={loading} size={180}/>
+              </div>
+
+              {/* Avatar label */}
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white/[0.06] backdrop-blur-xl border border-white/[0.08] rounded-full px-4 py-1.5 text-[10px] font-bold text-white/60">
+                TruGen Interviewer
+                {loading && <span className="ml-2 inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse"/>}
+              </div>
+
+              {/* Camera PIP */}
+              <div className="absolute top-4 right-4 z-20">
+                <div className="relative w-[120px] h-[90px] rounded-xl overflow-hidden border-2 border-white/10 shadow-2xl bg-black group/pip">
+                  <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover"/>
+                  {!cameraOn && (
+                    <div className="absolute inset-0 bg-[#0a0c12] flex items-center justify-center">
+                      <Camera className="h-5 w-5 text-white/20"/>
+                    </div>
+                  )}
+                  <div className="absolute top-1.5 left-1.5 rounded-full bg-red-500 px-1.5 py-0.5 text-[7px] font-black text-white">REC</div>
+                  <button onClick={cameraOn ? stopCamera : startCamera} className="absolute bottom-1.5 right-1.5 rounded-full bg-white/10 p-1 opacity-0 group-hover/pip:opacity-100 transition-opacity">
+                    {cameraOn ? <Square className="h-2.5 w-2.5 text-red-400"/> : <Camera className="h-2.5 w-2.5 text-white/60"/>}
+                  </button>
                 </div>
-              )}
-              <div className="absolute top-3 left-3 rounded-full bg-red-500/80 px-3 py-1 text-[9px] font-black text-white">REC</div>
+                <div className="text-[8px] text-white/30 text-center mt-1">{cameraOn ? 'Camera on' : 'Camera off'}</div>
+              </div>
+
+              {/* Ambient glow */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.06)_0%,transparent_70%)] pointer-events-none"/>
             </div>
             {/* Proctoring + Behavioral panel */}
             <div className="px-4 py-3 border-t border-white/[0.06] bg-[#0d1117] space-y-2">
@@ -677,6 +714,21 @@ export default function TruGenInterview() {
             </button>
           </div>
         </div>
+      <style>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0) scale(1); opacity: 0.3; }
+          50% { transform: translateY(-10px) scale(1.2); opacity: 0.6; }
+        }
+        @keyframes fadeSlideIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+          0%, 100% { box-shadow: 0 0 20px rgba(99,102,241,0.1); }
+          50% { box-shadow: 0 0 40px rgba(99,102,241,0.2); }
+        }
+        .msg-enter { animation: fadeSlideIn 0.3s ease-out; }
+      `}</style>
       </div>
     )
   }
