@@ -263,7 +263,70 @@ async def github_token(body: GitHubCodeRequest):
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-# GitHub endpoint is declared earlier in file (before /api/profile/{profile_id}) — see above.
+# ═══════════════════════════════════════════════════════════════
+# PROFILE ORCHESTRATION (V2 — DB-backed, per-source dynamic)
+# ═══════════════════════════════════════════════════════════════
+
+from services.profile_service import ingest_document, resolve_and_save, load_full_profile
+
+@app.post("/api/profile/ingest", tags=["Profile V2"])
+async def profile_ingest(
+    file: UploadFile = File(...),
+    source_type: str = Form(""),
+    user_id: str = Form("demo-user-01"),
+):
+    """
+    Step 1: Upload document → parse → save to DB → return per-source display data.
+    """
+    ext = Path(file.filename).suffix.lower() if file.filename else ".pdf"
+    dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
+    content = await file.read()
+    with open(dest, "wb") as f:
+        f.write(content)
+    result = ingest_document(str(dest), file.filename or "document", user_id, source_type)
+    try: os.remove(dest)
+    except: pass
+    return result
+
+@app.post("/api/profile/resolve", tags=["Profile V2"])
+async def profile_resolve(user_id: str = Form("demo-user-01")):
+    """Step 2: Fuse all saved sources → Master Identity."""
+    return resolve_and_save(user_id)
+
+@app.get("/api/profile/load/{user_id}", tags=["Profile V2"])
+async def profile_load(user_id: str):
+    """Load everything: master identity + all raw sources."""
+    return load_full_profile(user_id)
+
+@app.post("/api/profile/github-ingest", tags=["Profile V2"])
+async def profile_github_ingest(profile_data: dict = BodyField(...), user_id: str = Form("demo-user-01")):
+    """Save GitHub OAuth data as a source. Call after /api/auth/github/token."""
+    from services.supabase_service import get_profile as db_get_profile, save_source as db_save_source
+    uid = user_id
+    try:
+        profile = db_get_profile(uid)
+        pid = profile.get("id") if profile else None
+        if not pid:
+            from services.supabase_service import supabase as sb
+            sb.table("profiles").upsert({
+                "user_id": uid, "profile_data": {}, "completeness_pct": 0, "sources_connected": 0
+            }, on_conflict="user_id").execute()
+            profile = db_get_profile(uid) or {}
+            pid = profile.get("id", str(uuid.uuid4()))
+        db_save_source(pid, "github", {
+            "_display": {
+                "source_type": "github", "file_name": f"@{profile_data.get('login','')}",
+                "headline": f"@{profile_data.get('login','')}",
+                "repos": profile_data.get("public_repos", 0),
+                "followers": profile_data.get("followers", 0),
+                "avatar_url": profile_data.get("avatar_url", ""),
+                "bio": profile_data.get("bio", ""),
+            },
+            **profile_data,
+        })
+        return {"success": True, "profile_id": pid}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
 
 # ═══════════════════════════════════════════════════════════════
 # TRUGEN INTERVIEW (MODULE 07)
