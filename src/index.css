@@ -371,3 +371,161 @@ body.theme-dark {
   border: 2px solid #10b981;
   animation: pulse-ring 1.5s ease-out infinite;
 }
+
+/* ─────────────────────────────────────────────
+   Premium Dark Theme (SaaS Dashboard)
+───────────────────────────────────────────── */
+body.theme-premium-dark {
+  background-color: #060b12;
+  color: #e2e8f0;
+  min-height: 100vh;
+}
+
+/* Premium card (dark variant) */
+.card-premium {
+  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.card-premium:hover {
+  border-color: rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+  box-shadow: 0 8px 32px rgba(0,0,0,.25);
+}
+
+/* Premium glass surface */
+.glass-premium {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 20px;
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 4px 24px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.04);
+  transition: border-color .2s, box-shadow .2s;
+}
+.glass-premium:hover {
+  border-color: rgba(255,255,255,.10);
+  box-shadow: 0 12px 40px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/* Premium indigo gradient text */
+.gradient-text-premium {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Indigo badge */
+.badge-indigo-dark {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(99,102,241,.10); color: #818cf8;
+  border: 1px solid rgba(99,102,241,.20);
+  border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: 700;
+}
+
+/* Emerald badge dark */
+.badge-emerald-dark {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(16,185,129,.10); color: #34d399;
+  border: 1px solid rgba(16,185,129,.20);
+  border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: 700;
+}
+
+/* Amber badge dark */
+.badge-amber-dark {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(245,158,11,.10); color: #fbbf24;
+  border: 1px solid rgba(245,158,11,.20);
+  border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: 700;
+}
+
+/* Premium dark input */
+.input-premium {
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255,255,255,.03);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  font-family: inherit;
+}
+.input-premium:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+}
+.input-premium::placeholder { color: rgba(148,163,184,.35); }
+
+/* Premium dark section divider */
+.section-divider-dark {
+  width: 100%; height: 1px;
+  background: rgba(255,255,255,.06); margin: 0;
+}
+
+/* Premium stat card */
+.stat-card-premium {
+  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(255,255,255,.05);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  transition: background .2s, border-color .2s;
+}
+.stat-card-premium:hover {
+  background: rgba(255,255,255,.04);
+  border-color: rgba(99,102,241,.15);
+}
+
+/* Premium tab navigation */
+.tab-premium {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  font-size: 11px; font-weight: 700;
+  color: rgba(255,255,255,.35);
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  transition: all .2s;
+}
+.tab-premium:hover { color: rgba(255,255,255,.55); border-bottom-color: rgba(255,255,255,.10); }
+.tab-premium.active {
+  color: #818cf8;
+  border-bottom-color: #6366f1;
+}
+
+/* ─────────────────────────────────────────────
+   Shimmer & Glow Effects
+───────────────────────────────────────────── */
+@keyframes shimmer-premium {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.shimmer-premium {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,.02) 0%,
+    rgba(255,255,255,.08) 50%,
+    rgba(255,255,255,.02) 100%
+  );
+  background-size: 200% auto;
+  animation: shimmer-premium 4s linear infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(99,102,241,.08); }
+  50%      { box-shadow: 0 0 40px rgba(99,102,241,.16); }
+}
+.glow-pulse-card {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Layout Helpers
+   ═══════════════════════════════════════════════════════════ */
+.flex-center  { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.gap-1_5     { gap: 6px; }

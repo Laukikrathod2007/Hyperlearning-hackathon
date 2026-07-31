@@ -11,6 +11,22 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- TruGen AI Widget Script (loaded lazily when interview starts) -->
+    <script>
+      window.__TRUGEN_CONFIG__ = {
+        widgetSrc: 'https://app.trugen.ai/widget.js',
+        loaded: false,
+        init(apiKey) {
+          if (this.loaded) return;
+          const s = document.createElement('script');
+          s.src = this.widgetSrc;
+          s.async = true;
+          s.onload = () => { this.loaded = true; console.log('[TruGen] Widget SDK loaded'); };
+          s.onerror = () => console.warn('[TruGen] Widget SDK failed to load — using iframe fallback');
+          document.head.appendChild(s);
+        }
+      };
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -9,6 +9,7 @@ const APPLICANT_NAV = [
   { id: 'career',   label: 'Career',       icon: BarChart3},  // M04
   { id: 'mercor',   label: 'Jobs',         icon: Compass  },
   { id: 'tracker',  label: 'Applied',      icon: FileText },
+  { id: 'trugen',   label: 'Interview',    icon: Video    },  // M07 — AI Interview
 ]
 
 const RECRUITER_NAV = [
