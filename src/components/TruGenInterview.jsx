@@ -5,7 +5,7 @@ import {
   Mic, ArrowRight, ChevronDown, Download, Clock, Eye, Zap, RefreshCw,
   Menu, X, Terminal, Braces, Search, Gauge
 } from 'lucide-react'
-import TruGenAvatar from './TruGenAvatar'
+import TruGenAvatar, { AVATAR_STYLES } from './TruGenAvatar'
 
 const API = '/api/trugen'
 const FILLERS = /\b(um|uh|like|you know|basically|actually|sort of|kind of)\b/gi
@@ -29,6 +29,17 @@ export default function TruGenInterview() {
   const [jobDescription, setJobDescription] = useState('')
   const [skills, setSkills] = useState('')
   const [githubUsername, setGithubUsername] = useState('')
+  const [avatarStyle, setAvatarStyle] = useState('priya')
+  const [interviewTemplate, setInterviewTemplate] = useState('mixed')
+
+  const TEMPLATES = [
+    { id: 'mixed', label: 'Mixed (Tech + Behavioral)', desc: '2 technical, 2 behavioral, 1 communication probe' },
+    { id: 'tech_deep', label: 'Tech Deep Dive', desc: 'System design, algorithms, debugging, architecture' },
+    { id: 'behavioral', label: 'Behavioral Focus', desc: 'Leadership, conflict, collaboration, growth mindset' },
+    { id: 'system_design', label: 'System Design', desc: 'Scalability, trade-offs, distributed systems' },
+    { id: 'frontend', label: 'Frontend Specialist', desc: 'React patterns, performance, CSS architecture, a11y' },
+    { id: 'backend', label: 'Backend Specialist', desc: 'APIs, databases, caching, microservices, reliability' },
+  ]
 
   // ── Interview ──
   const [input, setInput] = useState('')
@@ -393,6 +404,34 @@ export default function TruGenInterview() {
                 <p className="text-sm text-white/40 mt-2">Paste a job description or configure manually. TruGen adapts to any role.</p>
               </div>
 
+              {/* Avatar Gallery — inspired by TruGen.ai */}
+              <div className="mb-8">
+                <h3 className="text-[10px] font-black uppercase text-white/30 mb-3">Interviewer Avatar</h3>
+                <div className="grid grid-cols-4 gap-3">
+                  {AVATAR_STYLES.map(av => (
+                    <button key={av.id} onClick={() => setAvatarStyle(av.id)} className={`rounded-xl p-3 text-center transition-all ${avatarStyle === av.id ? 'bg-indigo-500/15 border-2 border-indigo-500/40 scale-105' : 'bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06]'}`}>
+                      <div className="flex items-center justify-center mb-1.5">
+                        <TruGenAvatar style={av.id} size={48} speaking={false}/>
+                      </div>
+                      <div className="text-[10px] font-bold text-white/60">{av.name}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Interview Template */}
+              <div className="mb-8">
+                <h3 className="text-[10px] font-black uppercase text-white/30 mb-3">Interview Template</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {TEMPLATES.map(t => (
+                    <button key={t.id} onClick={() => setInterviewTemplate(t.id)} className={`rounded-xl px-3 py-2.5 text-left transition-all ${interviewTemplate === t.id ? 'bg-indigo-500/15 border-2 border-indigo-500/40' : 'bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06]'}`}>
+                      <div className="text-[11px] font-bold text-white">{t.label}</div>
+                      <div className="text-[9px] text-white/30 mt-0.5">{t.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <textarea value={jobDescription} onChange={e => setJobDescription(e.target.value)} placeholder="Paste a job description — TruGen extracts requirements automatically..." rows={4} className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-5 py-4 text-sm text-white placeholder:text-white/20 outline-none focus:border-indigo-500/50 resize-none"/>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -469,7 +508,7 @@ export default function TruGenInterview() {
 
               {/* TruGen Avatar */}
               <div className="relative z-10">
-                <TruGenAvatar speaking={loading} size={180}/>
+                <TruGenAvatar speaking={loading} size={180} style={avatarStyle}/>
               </div>
 
               {/* Avatar label */}

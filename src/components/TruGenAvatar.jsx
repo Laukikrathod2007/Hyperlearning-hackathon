@@ -1,13 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 
+// Avatar style presets — inspired by TruGen.ai avatar gallery
+export const AVATAR_STYLES = [
+  { id: 'priya',  name: 'Priya',  skin: '#c4956a', hair: '#2d1b0e', eyes: '#6366f1', lips: '#c97a6a', shirt: '#1e293b', gender: 'f' },
+  { id: 'clara',  name: 'Clara',  skin: '#e8c9a0', hair: '#4a3728', eyes: '#8b5cf6', lips: '#d4877a', shirt: '#0f172a', gender: 'f' },
+  { id: 'sofia',  name: 'Sofia',  skin: '#dbb892', hair: '#1a1a2e', eyes: '#3b82f6', lips: '#c4706a', shirt: '#1e1b4b', gender: 'f' },
+  { id: 'lisa',   name: 'Lisa',   skin: '#f0d5b0', hair: '#3d2914', eyes: '#06b6d4', lips: '#e08e7a', shirt: '#1e293b', gender: 'f' },
+  { id: 'alex',   name: 'Alex',   skin: '#d4a574', hair: '#1c1c1c', eyes: '#6366f1', shirt: '#1e293b', gender: 'm' },
+  { id: 'aman',   name: 'Aman',   skin: '#b8845c', hair: '#0f0f0f', eyes: '#8b5cf6', shirt: '#0f172a', gender: 'm' },
+  { id: 'jason',  name: 'Jason',  skin: '#e0b890', hair: '#2c1810', eyes: '#3b82f6', shirt: '#1e1b4b', gender: 'm' },
+  { id: 'sameer', name: 'Sameer', skin: '#c49a6c', hair: '#1a1a1a', eyes: '#06b6d4', shirt: '#1e293b', gender: 'm' },
+]
+
 /**
  * TruGen Avatar — animated AI interviewer face.
  * SVG-based: smooth animations, no 3D/WebGL needed.
  * Props:
  *   speaking: boolean — triggers waveform + glow when AI is talking
  *   size: number — pixel size (default 200)
+ *   style: string — avatar style ID (default 'priya')
  */
-export default function TruGenAvatar({ speaking = false, size = 200 }) {
+export default function TruGenAvatar({ speaking = false, size = 200, style = 'priya' }) {
   const [blinking, setBlinking] = useState(false)
   const [pupilX, setPupilX] = useState(0)
   const [pupilY, setPupilY] = useState(0)
@@ -17,6 +30,7 @@ export default function TruGenAvatar({ speaking = false, size = 200 }) {
   const cx = s / 2
   const cy = s / 2
   const r = s * 0.42
+  const st = AVATAR_STYLES.find(a => a.id === style) || AVATAR_STYLES[0]
 
   // Blink every 3-5 seconds
   useEffect(() => {
@@ -69,47 +83,41 @@ export default function TruGenAvatar({ speaking = false, size = 200 }) {
           </filter>
         </defs>
 
-        {/* Head */}
-        <circle cx={cx} cy={cy} r={r} fill="url(#faceGrad)" filter="url(#softShadow)"/>
+        {/* Hair (behind head) */}
+        <ellipse cx={cx} cy={cy - r * 0.15} rx={r * 1.02} ry={r * 0.65} fill={st.hair} opacity="0.9"/>
+        <rect x={cx - r * 1.02} y={cy - r * 0.35} width={r * 2.04} height={r * 0.7} fill={st.hair} rx={r * 0.5}/>
+
+        {/* Head with skin tone */}
+        <circle cx={cx} cy={cy} r={r} fill={st.skin} filter="url(#softShadow)"/>
 
         {/* Subtle face highlight */}
-        <ellipse cx={cx - r * 0.15} cy={cy - r * 0.35} rx={r * 0.3} ry={r * 0.25} fill="rgba(255,255,255,0.03)"/>
+        <ellipse cx={cx - r * 0.15} cy={cy - r * 0.35} rx={r * 0.3} ry={r * 0.25} fill="rgba(255,255,255,0.08)"/>
 
         {/* Left eye */}
         <g transform={`translate(${cx - r * 0.28}, ${cy - r * 0.1})`}>
-          {/* Eye white */}
-          <ellipse cx="0" cy="0" rx={r * 0.15} ry={blinking ? 1.5 : r * 0.09} fill="rgba(255,255,255,0.92)" style={{ transition: 'ry 0.1s' }}/>
-          {/* Iris */}
-          {!blinking && <ellipse cx={pupilX * 0.3} cy={pupilY * 0.3} rx={r * 0.07} ry={r * 0.07} fill="#6366f1" style={{ transition: 'cx 1.5s, cy 1.5s' }}/>}
-          {/* Pupil */}
-          {!blinking && <ellipse cx={pupilX * 0.35} cy={pupilY * 0.35} rx={r * 0.035} ry={r * 0.035} fill="#1e1b4b"/>}
-          {/* Eye highlight */}
+          <ellipse cx="0" cy="0" rx={r * 0.15} ry={blinking ? 1.5 : r * 0.09} fill="white" style={{ transition: 'ry 0.1s' }}/>
+          {!blinking && <ellipse cx={pupilX * 0.3} cy={pupilY * 0.3} rx={r * 0.07} ry={r * 0.07} fill={st.eyes} style={{ transition: 'cx 1.5s, cy 1.5s' }}/>}
+          {!blinking && <ellipse cx={pupilX * 0.35} cy={pupilY * 0.35} rx={r * 0.035} ry={r * 0.035} fill="#0f0f23"/>}
           {!blinking && <ellipse cx={-r * 0.03} cy={-r * 0.03} rx={r * 0.02} ry={r * 0.02} fill="white"/>}
         </g>
 
         {/* Right eye */}
         <g transform={`translate(${cx + r * 0.28}, ${cy - r * 0.1})`}>
-          <ellipse cx="0" cy="0" rx={r * 0.15} ry={blinking ? 1.5 : r * 0.09} fill="rgba(255,255,255,0.92)" style={{ transition: 'ry 0.1s' }}/>
-          {!blinking && <ellipse cx={pupilX * 0.3} cy={pupilY * 0.3} rx={r * 0.07} ry={r * 0.07} fill="#6366f1" style={{ transition: 'cx 1.5s, cy 1.5s' }}/>}
-          {!blinking && <ellipse cx={pupilX * 0.35} cy={pupilY * 0.35} rx={r * 0.035} ry={r * 0.035} fill="#1e1b4b"/>}
+          <ellipse cx="0" cy="0" rx={r * 0.15} ry={blinking ? 1.5 : r * 0.09} fill="white" style={{ transition: 'ry 0.1s' }}/>
+          {!blinking && <ellipse cx={pupilX * 0.3} cy={pupilY * 0.3} rx={r * 0.07} ry={r * 0.07} fill={st.eyes} style={{ transition: 'cx 1.5s, cy 1.5s' }}/>}
+          {!blinking && <ellipse cx={pupilX * 0.35} cy={pupilY * 0.35} rx={r * 0.035} ry={r * 0.035} fill="#0f0f23"/>}
           {!blinking && <ellipse cx={-r * 0.03} cy={-r * 0.03} rx={r * 0.02} ry={r * 0.02} fill="white"/>}
         </g>
 
-        {/* Nose (subtle) */}
-        <ellipse cx={cx} cy={cy + r * 0.05} rx={r * 0.04} ry={r * 0.03} fill="rgba(255,255,255,0.06)"/>
+        {/* Nose */}
+        <ellipse cx={cx} cy={cy + r * 0.05} rx={r * 0.04} ry={r * 0.03} fill="rgba(0,0,0,0.08)"/>
 
-        {/* Mouth — slight smile */}
-        <path
-          d={`M ${cx - r * 0.15} ${cy + r * 0.2} Q ${cx} ${cy + r * 0.28} ${cx + r * 0.15} ${cy + r * 0.2}`}
-          fill="none"
-          stroke="rgba(255,255,255,0.25)"
-          strokeWidth={r * 0.025}
-          strokeLinecap="round"
-        />
+        {/* Mouth */}
+        <path d={`M ${cx - r * 0.13} ${cy + r * 0.2} Q ${cx} ${cy + r * 0.28} ${cx + r * 0.13} ${cy + r * 0.2}`} fill="none" stroke={st.lips} strokeWidth={r * 0.025} strokeLinecap="round" opacity="0.7"/>
 
         {/* Eyebrows */}
-        <line x1={cx - r * 0.35} y1={cy - r * 0.2} x2={cx - r * 0.15} y2={cy - r * 0.22} stroke="rgba(255,255,255,0.15)" strokeWidth={r * 0.025} strokeLinecap="round"/>
-        <line x1={cx + r * 0.15} y1={cy - r * 0.22} x2={cx + r * 0.35} y2={cy - r * 0.2} stroke="rgba(255,255,255,0.15)" strokeWidth={r * 0.025} strokeLinecap="round"/>
+        <line x1={cx - r * 0.35} y1={cy - r * 0.2} x2={cx - r * 0.15} y2={cy - r * 0.22} stroke={st.hair} strokeWidth={r * 0.025} strokeLinecap="round" opacity="0.6"/>
+        <line x1={cx + r * 0.15} y1={cy - r * 0.22} x2={cx + r * 0.35} y2={cy - r * 0.2} stroke={st.hair} strokeWidth={r * 0.025} strokeLinecap="round" opacity="0.6"/>
 
         {/* Glow circle behind head */}
         <circle cx={cx} cy={cy} r={r * 1.08} fill="none" stroke={speaking ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.1)'} strokeWidth="2" style={{ transition: 'stroke 0.5s' }}/>
