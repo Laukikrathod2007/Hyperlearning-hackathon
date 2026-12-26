@@ -14,6 +14,7 @@ import MercorExploreView  from './components/MercorExploreView'    // Legacy —
 import TuringJobCloud     from './components/TuringJobCloud'       // Legacy — Job Cloud
 import CodilitySandboxView from './components/CodilitySandboxView' // Legacy — Code Sandbox
 import ApplicationTracker  from './components/ApplicationTracker'  // Legacy — Applications
+import SkillVerification   from './components/SkillVerification'   // M06 — Skill Verification
 import ErrorBoundary      from './components/ErrorBoundary'
 
 // ═══════════════════════════════════════════════════════════════
@@ -25,6 +26,7 @@ const VIEWS = {
   // —— Applicant views ——
   profile:  ProfileBuilder,        // M01 — Identity Resolution
   career:   CareerGuidance,        // M04 — AI Career Guidance
+  skills:   SkillVerification,     // M06 — Skill Verification Arena
   home:     ProfileBuilder,        // M01 — Same, quick-access alias
 
   // —— Recruiter views ——
@@ -94,7 +96,7 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">
           <div className="mx-auto w-full max-w-screen-xl">
             <ErrorBoundary key={activeView}>
-              <ActiveComponent key={activeView} onEnter={goToTargetView} />
+              <ActiveComponent key={activeView} onEnter={goToTargetView} darkMode={darkMode} />
             </ErrorBoundary>
           </div>
         </main>

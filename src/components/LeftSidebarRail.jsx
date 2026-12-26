@@ -1,4 +1,4 @@
-import { Sparkles, Compass, Home, FileText, Brain, Video, Shield, BarChart3, Trophy, Bot } from 'lucide-react'
+import { Sparkles, Compass, Home, FileText, Brain, Video, Shield, BarChart3, Trophy, Bot, CheckCircle2 } from 'lucide-react'
 
 // ═══════════════════════════════════════════════════════════════
 // SIDEBAR NAV ITEMS — Add new items here (applicant or recruiter).
@@ -6,6 +6,7 @@ import { Sparkles, Compass, Home, FileText, Brain, Video, Shield, BarChart3, Tro
 
 const APPLICANT_NAV = [
   { id: 'profile',  label: 'Profile',      icon: Sparkles },  // M01
+  { id: 'skills',   label: 'Verify',       icon: CheckCircle2 }, // M06
   { id: 'career',   label: 'Career',       icon: BarChart3},  // M04
   { id: 'mercor',   label: 'Jobs',         icon: Compass  },
   { id: 'tracker',  label: 'Applied',      icon: FileText },
@@ -90,7 +91,7 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
             isApplicant ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-purple-600 hover:bg-purple-500'
           }`}
         >
-          {isApplicant ? 'DT' : 'RS'}
+          {isApplicant ? 'AP' : 'RS'}
         </button>
       </div>
     </aside>

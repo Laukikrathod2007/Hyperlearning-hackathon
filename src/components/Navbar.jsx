@@ -1,4 +1,4 @@
-import { Globe, Bell } from 'lucide-react'
+import { Globe, Bell, Sun, Moon } from 'lucide-react'
 
 // ═══════════════════════════════════════════════════════════════
 // NAVBAR PAGE META — Add your module's title/subtext here.
@@ -8,6 +8,8 @@ import { Globe, Bell } from 'lucide-react'
 const VIEW_META = {
   // —— Applicant ——
   profile:   { title: 'AI Profile Builder',              sub: 'Identity Resolution · Multi-source fusion' },
+  skills:    { title: 'Skill Verification',              sub: 'MCQ · GitHub Originality · Live Code Sandbox' },
+  career:    { title: 'AI Career Guidance',             sub: 'Skill-gap analysis & personalized learning roadmap' },
   home:      { title: 'Applicant Portal',                 sub: 'Your career dashboard' },
   mercor:    { title: 'Explore Opportunities',            sub: 'Vetted tech roles · INR packages' },
   tracker:   { title: 'Application Tracker',              sub: 'Track applications in real-time' },
@@ -25,7 +27,7 @@ const VIEW_META = {
   codility:  { title: 'Code Sandbox IDE',                 sub: 'Judge0 · Live code assessment' },
 }
 
-export default function Navbar({ activeView, setActiveView, roleMode, darkMode }) {
+export default function Navbar({ activeView, setActiveView, roleMode, darkMode, setDarkMode }) {
   const meta = VIEW_META[activeView] || VIEW_META.profile
   const isApplicant = roleMode === 'applicant'
 
@@ -63,6 +65,16 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode }
             darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
           }`}>
           <Globe className="h-3 w-3" /> Home
+        </button>
+
+        <button
+          onClick={() => setDarkMode?.(!darkMode)}
+          title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className={`flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
+            darkMode ? 'text-amber-300 hover:bg-white/5' : 'text-slate-500 hover:bg-slate-100'
+          }`}
+        >
+          {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
 
         <button className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
