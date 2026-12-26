@@ -24,13 +24,31 @@ from services.interview_store import save_interview, get_interview
 from services.resume_pipeline import process_resume, process_resume_for_interview, analyze_image
 from services.groq_service import fuse_profile
 from services.profile_store import save_master_profile, get_master_profile, save_profile_source
+from services.platform_service import (
+    get_mcq_bank,
+    grade_mcq_submission,
+    analyze_skill_github,
+    analyze_project_repo,
+    execute_sandbox_code,
+    analyze_code_quality,
+    get_fraud_forensics,
+    list_recruiter_candidates,
+    update_candidate_stage,
+    get_hackathon_pipeline,
+    analyze_pitch_deck,
+)
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
-GITHUB_REDIRECT = "http://localhost:5173/auth/github/callback"
+GITHUB_REDIRECT = os.getenv("GITHUB_REDIRECT", "http://localhost:5173/auth/github/callback")
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
 
 app = FastAPI(
     title="TalentIQ API",
@@ -38,7 +56,13 @@ app = FastAPI(
     docs_url="/docs",
 )
 
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ═══════════════════════════════════════════════════════════════
 # MODELS
@@ -374,6 +398,74 @@ async def trugen_evaluate(body: TruGenEvaluateRequest):
 async def trugen_get(interview_id: str):
     row = get_interview(interview_id)
     return row if row else {"error": "Interview not found"}
+
+# ═══════════════════════════════════════════════════════════════
+# SKILL VERIFICATION, FRAUDGUARD, RECRUITER, HACKATHON & PITCH
+# ═══════════════════════════════════════════════════════════════
+
+class McqGradeRequest(BaseModel):
+    skill: str = "python"
+    answers: dict[str, int] = Field(default_factory=dict)
+
+class ProjectAnalyzeRequest(BaseModel):
+    repo_url: str = ""
+    description: str = ""
+
+class CodeExecuteRequest(BaseModel):
+    language: str = "python3"
+    code: str = ""
+
+class StageUpdateRequest(BaseModel):
+    stage: str
+
+class PitchAnalyzeRequest(BaseModel):
+    deck_name: str = "Pitch Deck"
+    file_size: int = 0
+
+@app.get("/api/verification/mcq/{skill}", tags=["Skill Verification"])
+async def api_mcq_bank(skill: str):
+    return get_mcq_bank(skill)
+
+@app.post("/api/verification/mcq/grade", tags=["Skill Verification"])
+async def api_mcq_grade(body: McqGradeRequest):
+    return grade_mcq_submission(body.skill, body.answers)
+
+@app.get("/api/skill/github/{username}", tags=["Skill Verification"])
+async def api_skill_github(username: str):
+    return analyze_skill_github(username)
+
+@app.post("/api/skill/analyze-project", tags=["Skill Verification"])
+async def api_skill_analyze_project(body: ProjectAnalyzeRequest):
+    return analyze_project_repo(body.repo_url, body.description)
+
+@app.post("/api/skill/execute", tags=["Skill Verification"])
+async def api_skill_execute(body: CodeExecuteRequest):
+    return execute_sandbox_code(body.language, body.code)
+
+@app.post("/api/skill/analyze-code", tags=["Skill Verification"])
+async def api_skill_analyze_code(body: CodeExecuteRequest):
+    return analyze_code_quality(body.language, body.code)
+
+@app.get("/api/fraud/analyze/{username}", tags=["FraudGuard"])
+async def api_fraud_analyze(username: str):
+    return get_fraud_forensics(username)
+
+@app.get("/api/recruiter/candidates", tags=["Recruiter Studio"])
+async def api_recruiter_candidates():
+    return {"candidates": list_recruiter_candidates()}
+
+@app.patch("/api/recruiter/candidates/{candidate_id}/stage", tags=["Recruiter Studio"])
+async def api_recruiter_stage(candidate_id: str, body: StageUpdateRequest):
+    updated = update_candidate_stage(candidate_id, body.stage)
+    return {"success": bool(updated), "candidate": updated}
+
+@app.get("/api/hackathon/pipeline", tags=["Hackathon Pipeline"])
+async def api_hackathon_pipeline():
+    return get_hackathon_pipeline()
+
+@app.post("/api/pitch/analyze", tags=["Pitch Analyzer"])
+async def api_pitch_analyze(body: PitchAnalyzeRequest):
+    return analyze_pitch_deck(body.deck_name, body.file_size)
 
 # ═══════════════════════════════════════════════════════════════
 # HEALTH & UTILITIES
