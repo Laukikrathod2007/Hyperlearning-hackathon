@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react'
 import {
   Sparkles, FileText, Github, ShieldCheck, Zap, User, CheckCircle2,
   AlertCircle, Loader2, Layers, Image, Globe, Upload,
-  ChevronRight, Database, Clock, BarChart2, X, ArrowLeft, RefreshCw
+  ChevronRight, Database, Clock, BarChart2, X, ArrowLeft, RefreshCw,
+  MapPin, Mail, Briefcase, GraduationCap, Award, Code2, BookOpen,
+  Star, Link2, Edit3, Eye, Share2
 } from 'lucide-react'
 
 const API = '/api'
@@ -278,7 +280,363 @@ export default function ProfileBuilder({ onEnter }) {
                   })}
                 </div>
               </div>
+              <button onClick={()=>setStep('profile')} className="w-full rounded-xl bg-slate-700 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+                <Eye className="h-4 w-4"/>View Profile Card
+              </button>
               <button onClick={()=>onEnter?.('trugen')} className="w-full rounded-xl bg-slate-900 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all">Proceed to Interview →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ═══════════ PROFILE CARD ═══════════
+
+  if (step === 'profile' && fusedProfile) {
+    const p = fusedProfile.profile || {}
+    const skills = fusedProfile.skills || []
+    
+    // Extract structured data from sources
+    // data.data is the enriched object from backend — flat fields (name, skills, projects...) live at top level
+    // data.display is only the _display metadata (headline, skills_found count, etc.) — NOT the full data
+    const resumeSource = sources.find(s => s.type === 'resume')
+    const githubSource = sources.find(s => s.type === 'github')
+    const certSource = sources.find(s => s.type === 'certificate')
+
+    // Helper: dig into a source's raw parsed data (strip the _display wrapper)
+    const rawData = (src) => {
+      if (!src) return {}
+      const d = src.data || {}
+      // Remove internal keys so we access actual parsed fields
+      const { _display, _saved, _source_id, _profile_id, ...rest } = d
+      return rest
+    }
+
+    const resumeRaw = rawData(resumeSource)
+    const certRaw = rawData(certSource)
+
+    const projects = resumeRaw.projects || []
+    const experience = resumeRaw.work_history || resumeRaw.experience || []
+    const education = resumeRaw.education || []
+    const certifications = certRaw.certifications || resumeRaw.certifications || []
+    const achievements = resumeRaw.achievements || []
+    const socialLinks = resumeRaw.social_links || {}
+    
+    const nameVal = p.name?.value || 'Candidate'
+    const emailVal = p.email?.value || ''
+    const locationVal = p.location?.value || ''
+    const roleVal = p.current_role?.value || ''
+    const summaryVal = p.summary?.value || ''
+    const githubUsername = p.github_username?.value || githubSource?.display?.headline?.replace('@','') || ''
+    const experienceYears = p.years_of_experience?.value || 0
+    
+    return (
+      <div className="view-enter space-y-6 pb-10">
+        {/* Header Banner */}
+        <div className="relative h-44 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-700 via-slate-600 to-slate-500">
+          <div className="absolute inset-0 opacity-10">
+            <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <defs>
+                <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" strokeWidth="0.5"/>
+                </pattern>
+              </defs>
+              <rect width="100" height="100" fill="url(#grid)" />
+            </svg>
+          </div>
+          <button onClick={()=>setStep('identity')} className="absolute top-4 left-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 px-4 py-2 text-xs font-bold text-white hover:bg-white/30 flex items-center gap-2 transition-all">
+            <ArrowLeft className="h-3.5 w-3.5"/>Back
+          </button>
+          <div className="absolute top-4 right-4 flex gap-2">
+            <button className="rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 p-2.5 text-white hover:bg-white/30 transition-all">
+              <Share2 className="h-4 w-4"/>
+            </button>
+            <button className="rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 p-2.5 text-white hover:bg-white/30 transition-all">
+              <Edit3 className="h-4 w-4"/>
+            </button>
+          </div>
+        </div>
+
+        {/* Profile Card Container */}
+        <div className={`${glass} -mt-24 relative`}>
+          {/* Avatar & Header Section */}
+          <div className="p-8 border-b border-slate-200/60">
+            <div className="flex flex-col sm:flex-row gap-6 items-start">
+              {/* Avatar */}
+              <div className="relative shrink-0">
+                <div className="h-32 w-32 rounded-full border-4 border-white bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center shadow-xl">
+                  <User className="h-16 w-16 text-slate-500"/>
+                </div>
+                <div className="absolute bottom-0 right-0 bg-emerald-500 border-4 border-white rounded-full h-8 w-8 flex items-center justify-center">
+                  <span className="text-white text-xs font-bold">{fusedProfile.profile_completeness||0}%</span>
+                </div>
+              </div>
+
+              {/* Basic Info */}
+              <div className="flex-1">
+                <h1 className="text-3xl font-black text-slate-800 mb-1">{nameVal}</h1>
+                {roleVal && <p className="text-base font-semibold text-slate-600 mb-2">{roleVal}</p>}
+                
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-500 mb-4">
+                  {locationVal && (
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4"/>
+                      <span>{locationVal}</span>
+                    </div>
+                  )}
+                  {emailVal && (
+                    <div className="flex items-center gap-1.5">
+                      <Mail className="h-4 w-4"/>
+                      <span>{emailVal}</span>
+                    </div>
+                  )}
+                  {experienceYears > 0 && (
+                    <div className="flex items-center gap-1.5">
+                      <Briefcase className="h-4 w-4"/>
+                      <span>{experienceYears} years exp</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Social Links */}
+                <div className="flex flex-wrap gap-2">
+                  {githubUsername && (
+                    <a href={`https://github.com/${githubUsername}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                      <Github className="h-3.5 w-3.5"/>@{githubUsername}
+                    </a>
+                  )}
+                  {socialLinks.linkedin && (
+                    <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                      <Globe className="h-3.5 w-3.5"/>LinkedIn
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Stats Card */}
+              <div className="shrink-0 w-full sm:w-auto">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-8">
+                    <span className="text-xs text-slate-500">Profile Score</span>
+                    <span className="text-xl font-black text-slate-800">{fusedProfile.profile_completeness||0}%</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-8">
+                    <span className="text-xs text-slate-500">Total Skills</span>
+                    <span className="text-xl font-black text-slate-800">{skills.length}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-8">
+                    <span className="text-xs text-slate-500">Sources</span>
+                    <span className="text-xl font-black text-slate-800">{sources.length}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Content Sections */}
+          <div className="p-8 space-y-8">
+            {/* About */}
+            {summaryVal && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">About</h2>
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed">{summaryVal}</p>
+              </section>
+            )}
+
+            {/* Skills */}
+            {skills.length > 0 && (
+              <section>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                    <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Skills</h2>
+                  </div>
+                  <span className="text-xs text-slate-400">{skills.length} total</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {skills.map((s, i) => (
+                    <span key={i} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      <Code2 className="h-3 w-3"/>
+                      {s.name || s}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Work Experience */}
+            {experience.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Work Experience</h2>
+                </div>
+                <div className="space-y-4">
+                  {experience.map((exp, i) => (
+                    <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            <Briefcase className="h-5 w-5 text-slate-500"/>
+                          </div>
+                          <div>
+                            {/* backend uses 'title', fallback to 'position'/'role' */}
+                            <h3 className="text-sm font-bold text-slate-800">
+                              {exp.title || exp.position || exp.role || 'Position'}
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              {exp.company || exp.organization || 'Company'}
+                            </p>
+                          </div>
+                        </div>
+                        {(exp.duration || exp.years || exp.period) && (
+                          <span className="text-xs text-slate-400 shrink-0">
+                            {exp.duration || exp.years || exp.period}
+                          </span>
+                        )}
+                      </div>
+                      {/* backend returns highlights array */}
+                      {exp.highlights?.length > 0 && (
+                        <ul className="mt-2 space-y-1 list-disc list-inside">
+                          {exp.highlights.map((h, j) => (
+                            <li key={j} className="text-xs text-slate-600">{h}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {exp.description && !exp.highlights?.length && (
+                        <p className="text-xs text-slate-600 leading-relaxed mt-2">{exp.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Education */}
+            {education.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Education</h2>
+                </div>
+                <div className="space-y-4">
+                  {education.map((edu, i) => (
+                    <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            <GraduationCap className="h-5 w-5 text-slate-500"/>
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-800">{edu.degree || edu.qualification || 'Degree'}</h3>
+                            <p className="text-xs text-slate-500">{edu.institution || edu.school || 'Institution'}</p>
+                          </div>
+                        </div>
+                        <span className="text-xs text-slate-400 shrink-0">{edu.year || edu.graduation_year || ''}</span>
+                      </div>
+                      {edu.field && <p className="text-xs text-slate-600">{edu.field}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Certifications */}
+            {certifications.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Certifications</h2>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {certifications.map((cert, i) => (
+                    <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="h-10 w-10 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                          <Award className="h-4 w-4 text-slate-500"/>
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-bold text-slate-800">{cert.name || cert.title || 'Certificate'}</h3>
+                          <p className="text-[10px] text-slate-500">{cert.issuer || cert.organization || ''}</p>
+                          {cert.date && <p className="text-[10px] text-slate-400 mt-0.5">{cert.date}</p>}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Projects */}
+            {projects.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Projects</h2>
+                </div>
+                <div className="space-y-4">
+                  {projects.map((proj, i) => (
+                    <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-12 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            <BookOpen className="h-5 w-5 text-slate-500"/>
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-800">{proj.name || proj.title || 'Project'}</h3>
+                            {/* backend uses 'technologies', not 'tech_stack' */}
+                            {(proj.technologies || proj.tech_stack) && (
+                              <p className="text-[10px] text-slate-500 mt-0.5">
+                                {Array.isArray(proj.technologies || proj.tech_stack)
+                                  ? (proj.technologies || proj.tech_stack).join(', ')
+                                  : (proj.technologies || proj.tech_stack)}
+                              </p>
+                            )}
+                            {proj.url && (
+                              <a href={proj.url} target="_blank" rel="noopener noreferrer" className="text-[10px] text-slate-400 hover:text-slate-600 underline mt-0.5 block">
+                                {proj.url}
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {proj.description && <p className="text-xs text-slate-600 leading-relaxed">{proj.description}</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Achievements */}
+            {achievements.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-1 w-1 rounded-full bg-slate-400"/>
+                  <h2 className="text-sm font-black uppercase tracking-widest text-slate-400">Achievements</h2>
+                </div>
+                <div className="space-y-2">
+                  {achievements.map((ach, i) => (
+                    <div key={i} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                      <Star className="h-4 w-4 text-slate-400 shrink-0 mt-0.5"/>
+                      <p className="text-xs text-slate-700">{ach.title || ach.description || ach}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3 pt-6 border-t border-slate-200/60">
+              <button onClick={()=>onEnter?.('trugen')} className="flex-1 min-w-[200px] rounded-xl bg-slate-700 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all">
+                Proceed to Interview →
+              </button>
+              <button onClick={()=>window.print()} className="flex-1 min-w-[200px] rounded-xl border-2 border-slate-300 bg-white py-4 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">
+                Download Resume
+              </button>
             </div>
           </div>
         </div>
