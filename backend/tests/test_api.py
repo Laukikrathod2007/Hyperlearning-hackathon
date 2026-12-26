@@ -1,0 +1,194 @@
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+# Ensure backend directory is on sys.path for `services.*` imports
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from main import app  # noqa: E402
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert data["service"] == "TalentIQ"
+    assert "version" in data
+
+
+def test_profile_fuse_fallback_with_sources():
+    payload = {
+        "sources": [
+            {
+                "type": "resume",
+                "name": "resume.pdf",
+                "data": {
+                    "name": "Aarav Mehta",
+                    "current_role": "Full-Stack Engineer",
+                    "years_of_experience": 3,
+                    "skills": ["React", "Python", "FastAPI"],
+                },
+            },
+            {
+                "type": "github",
+                "name": "github",
+                "data": {
+                    "login": "aarav-dev",
+                    "skills": ["React", "TypeScript"],
+                    "account_age_days": 730,
+                },
+            },
+        ]
+    }
+    response = client.post("/api/profile/fuse", json=payload)
+    assert response.status_code == 200
+    fused = response.json()["fused_profile"]
+    assert fused["sources_fused"] == 2
+    assert fused["profile"]["name"]["value"] == "Aarav Mehta"
+    skill_names = {s["name"] for s in fused["skills"]}
+    assert "React" in skill_names
+    assert "Python" in skill_names
+
+
+def test_conversational_profile():
+    response = client.post(
+        "/api/profile/conversational",
+        json={
+            "answers": {
+                "name": "Priya Patel",
+                "role": "Backend Engineer",
+                "skills": "Python, FastAPI, PostgreSQL",
+                "experience_years": "2",
+            }
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "fused_profile" in data
+    assert data["fused_profile"]["profile"]["name"]["value"] == "Priya Patel"
+
+
+def test_career_guidance_endpoint():
+    response = client.post(
+        "/api/career/guidance",
+        json={
+            "profile": {
+                "name": {"value": "Rohan Sharma"},
+                "current_role": {"value": "Backend Engineer"},
+                "years_of_experience": {"value": 2},
+            },
+            "skills": [
+                {"name": "Python", "confidence": "verified"},
+                {"name": "FastAPI", "confidence": "inferred"},
+            ],
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data, dict)
+    assert len(data) > 0
+
+
+def test_trugen_start_and_evaluate():
+    start_res = client.post(
+        "/api/trugen/start",
+        json={
+            "candidate_name": "Rohan Sharma",
+            "job_role": "Backend Engineer",
+            "skills": ["Python", "FastAPI"],
+            "candidate_id": "test-candidate-1",
+        },
+    )
+    assert start_res.status_code == 200
+    start_data = start_res.json()
+    assert "interview_id" in start_data
+    assert isinstance(start_data.get("opening_message"), str)
+    assert len(start_data["opening_message"]) > 0
+
+    eval_res = client.post(
+        "/api/trugen/evaluate",
+        json={
+            "interview_id": start_data["interview_id"],
+            "candidate_id": "test-candidate-1",
+            "job_role": "Backend Engineer",
+            "candidate_name": "Rohan Sharma",
+            "transcript": [
+                {"role": "assistant", "content": "Tell me about your FastAPI experience."},
+                {"role": "user", "content": "I built async REST microservices with Pydantic validation and pytest coverage."},
+            ],
+            "behavioral_signals": {"eye_contact_pct": 88, "wpm": 135},
+        },
+    )
+    assert eval_res.status_code == 200
+    eval_data = eval_res.json()
+    assert isinstance(eval_data, dict)
+
+
+def test_skill_verification_mcq_and_grade():
+    bank_res = client.get("/api/verification/mcq/python")
+    assert bank_res.status_code == 200
+    bank = bank_res.json()
+    assert bank["skill"] == "python"
+    assert bank["count"] >= 3
+
+    grade_res = client.post(
+        "/api/verification/mcq/grade",
+        json={"skill": "python", "answers": {"py-1": 2, "py-2": 1, "py-3": 0}},
+    )
+    assert grade_res.status_code == 200
+    graded = grade_res.json()
+    assert graded["score_pct"] == 100.0
+    assert graded["correct"] == 3
+
+
+def test_skill_execute_and_analyze():
+    exec_res = client.post(
+        "/api/skill/execute",
+        json={"language": "python3", "code": "print(2 + 3)"},
+    )
+    assert exec_res.status_code == 200
+    exec_data = exec_res.json()
+    assert exec_data["passed"] is True
+    assert exec_data["stdout"].strip() == "5"
+
+    proj_res = client.post(
+        "/api/skill/analyze-project",
+        json={"repo_url": "https://github.com/octocat/Hello-World"},
+    )
+    assert proj_res.status_code == 200
+    assert proj_res.json()["valid_github_url"] is True
+
+    code_res = client.post(
+        "/api/skill/analyze-code",
+        json={"language": "python3", "code": "def add(a, b):\n    return a + b"},
+    )
+    assert code_res.status_code == 200
+    assert code_res.json()["structure_score"] == 90
+
+
+def test_recruiter_hackathon_pitch_and_fraud():
+    rec_res = client.get("/api/recruiter/candidates")
+    assert rec_res.status_code == 200
+    assert len(rec_res.json()["candidates"]) >= 4
+
+    stage_res = client.patch("/api/recruiter/candidates/cand-1/stage", json={"stage": "Hired"})
+    assert stage_res.status_code == 200
+    assert stage_res.json()["success"] is True
+
+    hack_res = client.get("/api/hackathon/pipeline")
+    assert hack_res.status_code == 200
+    assert len(hack_res.json()["leaderboard"]) >= 5
+
+    pitch_res = client.post("/api/pitch/analyze", json={"deck_name": "TalentIQ Deck", "file_size": 1024})
+    assert pitch_res.status_code == 200
+    assert pitch_res.json()["deck_name"] == "TalentIQ Deck"
+
+    fraud_res = client.get("/api/fraud/analyze/octocat")
+    assert fraud_res.status_code == 200
+    assert "merkle_root" in fraud_res.json()
