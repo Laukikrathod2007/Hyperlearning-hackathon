@@ -7,7 +7,7 @@ import { Globe, Bell } from 'lucide-react'
 
 const VIEW_META = {
   // —— Applicant ——
-  profile:   { title: 'AI Profile Builder',              sub: 'Data Axle Identity Resolution · Multi-source fusion' },
+  profile:   { title: 'AI Profile Builder',              sub: 'Identity Resolution · Multi-source fusion' },
   home:      { title: 'Applicant Portal',                 sub: 'Your career dashboard' },
   mercor:    { title: 'Explore Opportunities',            sub: 'Vetted tech roles · INR packages' },
   tracker:   { title: 'Application Tracker',              sub: 'Track applications in real-time' },
@@ -78,11 +78,11 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode }
           <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-black text-white shadow-sm ${
             isApplicant ? 'bg-indigo-600' : 'bg-purple-600'
           }`}>
-            DT
+            TF
           </div>
           <div className="hidden lg:block">
             <p className={`text-[12px] font-extrabold leading-none ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-              DataAxle TalentIQ
+              TalentForge TalentIQ
             </p>
             <p className={`text-[10px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
               {isApplicant ? 'Candidate Portal' : 'Recruiter Studio'}

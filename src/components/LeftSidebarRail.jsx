@@ -36,9 +36,9 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
         <button
           onClick={() => setActiveView('landing')}
           className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white font-black text-sm shadow-sm hover:bg-indigo-500 transition-colors"
-          title="DataAxle TalentIQ — Home"
+          title="TalentForge TalentIQ — Home"
         >
-          DT
+          TF
         </button>
 
         <div className={`w-8 h-px ${darkMode ? 'bg-white/10' : 'bg-slate-200'}`} />

@@ -81,7 +81,7 @@ export default function RecruiterStudio({ darkMode }) {
               <Sparkles className="h-3.5 w-3.5" /> HNSW Cosine Vector Search Engine
             </span>
             <span className="text-xs font-bold text-emerald-400">
-              ✓ Matches Data Axle Core Stack: Python, React, Kafka
+              ✓ Matches Core Stack: Python, React, Kafka
             </span>
           </div>
 

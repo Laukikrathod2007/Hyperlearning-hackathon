@@ -27,7 +27,7 @@ const MERCOR_CANDIDATES = [
     },
     highlights: [
       'Top 0.5% Judge0 code execution rating across algorithmic test suites.',
-      'Rank #2 Winner at Logic Loop Global Hackathon 2026.',
+      'Rank #2 Winner at Global AI Hackathon 2026.',
       '482 organic GitHub commits with 92% PR review approval rate.'
     ]
   },
@@ -446,7 +446,7 @@ export default function ExploreMarketplace() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Company / Project Name</label>
               <input
                 type="text"
-                defaultValue="DataAxle Enterprise Client"
+                defaultValue="TalentForge Enterprise Client"
                 className="w-full rounded-xl border border-white/10 bg-white/5 p-2.5 text-sm text-white outline-none focus:border-purple-500"
               />
             </div>

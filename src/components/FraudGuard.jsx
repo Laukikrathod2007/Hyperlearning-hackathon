@@ -82,7 +82,7 @@ export default function FraudGuard({ darkMode }) {
             </div>
 
             <p className={`text-xs ${G ? 'text-slate-300' : 'text-slate-600 font-medium'}`}>
-              Data Axle Trust & Git-Forensics Engine checking commit timestamps, GPG keys, and SHA-256 Merkle receipts for Rohan Sharma.
+              Trust & Git-Forensics Engine checking commit timestamps, GPG keys, and SHA-256 Merkle receipts for Rohan Sharma.
             </p>
 
             <div className="flex flex-wrap justify-center gap-2 sm:justify-start pt-2">

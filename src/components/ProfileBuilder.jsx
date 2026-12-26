@@ -160,7 +160,7 @@ export default function ProfileBuilder({ onEnter }) {
         <div className={`${glass} p-8`}>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Layers className="h-5 w-5 text-indigo-500"/>
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Module 01 · Data Axle</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Module 01 · Identity Engine</span>
             {dbStatus === 'connected' && <span className={`${pill} bg-emerald-50 text-emerald-700 border-emerald-200`}><Database className="h-2.5 w-2.5"/>DB Connected</span>}
           </div>
           <h1 className="text-3xl font-black text-slate-800 tracking-tight">Identity Resolution</h1>

@@ -1,193 +1,162 @@
-<div align="center">
+# TalentForge TalentIQ — Hyperlearning Hackathon
 
-<br />
+> Autonomous AI talent intelligence and evaluation platform built with **React 19**, **Vite 6**, **Tailwind CSS 4**, **FastAPI**, **Groq / Gemini LLMs**, and **Supabase (PostgreSQL + pgvector)**.
 
-<img src="https://img.shields.io/badge/TalentForge-AI-6366f1?style=for-the-badge&logo=sparkles&logoColor=white" alt="TalentForge AI" />
+**Repository:** `https://github.com/Laukikrathod2007/Hyperlearning-hackathon`  
+**Team:** Laukik Rathod (Team Leader) & Aayush Deshpande (Team Member)
 
-# TalentForge AI — Engineering Workspace & Architecture
-
-### Autonomous Talent Acquisition Operating System for India's Tech Ecosystem
-
-**Production-grade modular architecture designed for parallel multi-developer engineering.**
-
-<br />
-
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://data-axle.vercel.app)
-[![GitHub](https://img.shields.io/badge/Source-GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Laukikrathod2007/data_axle)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-
-<br />
-
-![Build Status](https://img.shields.io/badge/Build-Passing-10b981?style=flat-square) ![Architecture](https://img.shields.io/badge/Architecture-Modular-6366f1?style=flat-square) ![Parallel Dev](https://img.shields.io/badge/Parallel%20Dev-Conflict--Free-f59e0b?style=flat-square)
-
-</div>
+> **Baseline Transparency:** This repository preserves the pre-existing project history and clearly separates **baseline functionality** (already present when establishing the Hyperlearning baseline) from **post-baseline hackathon engineering work**. See [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) and [docs/FEATURES.md](docs/FEATURES.md).
 
 ---
 
-## 📖 Welcome Teammates!
+## Problem Statement
 
-Welcome to the **TalentForge AI** repository (`data_axle`).
+Technical hiring and hackathon evaluation rely on fragmented, self-reported profiles (resumes, LinkedIn PDFs, GitHub links, certificates, pitch decks) that are slow to verify and hard to compare consistently. Engineering teams need a single workspace that:
 
-This repository is structured into **10 independent modules** and **master engineering specifications** in `docs/` so multiple developers and AI coding agents can work concurrently without merge conflicts or breaking the working UI shell.
+1. Fuses heterogeneous candidate data into one structured, source-attributed talent identity.
+2. Provides AI-assisted career guidance and automated technical/behavioral interviews.
+3. Surfaces verification signals, contribution analytics, and hiring workflow tools in one interface.
 
----
+## Solution Overview
 
-## 📚 Master Engineering Specifications (`docs/`)
-
-Before starting work on any feature, read the master documentation in the `docs/` directory:
-
-| Document | Purpose |
-|---|---|
-| 📐 [**`docs/PROJECT_ARCHITECTURE.md`**](docs/PROJECT_ARCHITECTURE.md) | High-level monorepo architecture, Unified Profile Data Bus & dependency tree |
-| 📋 [**`docs/ENGINEERING_PLAYBOOK.md`**](docs/ENGINEERING_PLAYBOOK.md) | **12-Step Definition of Done (DoD)** & conflict prevention matrix |
-| 🗄️ [**`docs/DATABASE_SCHEMA.md`**](docs/DATABASE_SCHEMA.md) | PostgreSQL / Supabase SQL schema, table relationships, enums & module ownership |
-| 🔌 [**`docs/API_SPEC.md`**](docs/API_SPEC.md) | REST JSON DTOs, endpoint contracts & WebSocket specifications |
-| 🧩 [**`docs/MODULE_SPECIFICATIONS.md`**](docs/MODULE_SPECIFICATIONS.md) | Detailed specifications for all 10 feature modules |
-| 🎯 [**`docs/TASK_BOARD.md`**](docs/TASK_BOARD.md) | Sprint 1, 2, and 3 tasks, priorities, effort estimates & dependencies |
-| 🗺️ [**`docs/DEVELOPMENT_ROADMAP.md`**](docs/DEVELOPMENT_ROADMAP.md) | 5-Phase product roadmap from infrastructure to production deployment |
-| 🔀 [**`docs/CONTRIBUTING.md`**](docs/CONTRIBUTING.md) | Git branch naming standards (`feature/XX-name`), PR rules & merge policy |
-| 💻 [**`docs/CODE_STYLE_GUIDE.md`**](docs/CODE_STYLE_GUIDE.md) | React 19 standards, prop destructuring, CSS class usage & code formatting |
-| 🎨 [**`docs/UI_DESIGN_SYSTEM.md`**](docs/UI_DESIGN_SYSTEM.md) | Color tokens, CSS button/card/input classes & responsive layout rules |
+TalentForge TalentIQ combines a dual-role **Applicant Portal** and **Recruiter Studio** (React SPA) with a **FastAPI** backend that handles multi-source identity resolution, document parsing, GitHub data ingestion, career guidance, and AI video interview orchestration—with automatic in-memory and heuristic fallbacks when optional external API keys are not configured.
 
 ---
 
-## 🗂️ Project Structure & Module Directory (`modules/`)
+## Feature Status at Baseline
 
-```
-Data_Axle/
-├── docs/                             # Master Engineering Specifications
-│   ├── PROJECT_ARCHITECTURE.md       # Architecture & data bus spec
-│   ├── ENGINEERING_PLAYBOOK.md       # Definition of Done & safety rules
-│   ├── DATABASE_SCHEMA.md            # Database schema & migrations
-│   ├── API_SPEC.md                   # REST DTOs & API endpoints
-│   ├── MODULE_SPECIFICATIONS.md      # Feature module specifications
-│   ├── TASK_BOARD.md                 # Sprint task board
-│   ├── DEVELOPMENT_ROADMAP.md        # 5-phase product roadmap
-│   ├── CONTRIBUTING.md               # Git branch naming & PR guidelines
-│   ├── CODE_STYLE_GUIDE.md           # React 19 standards
-│   └── UI_DESIGN_SYSTEM.md           # Color tokens & CSS utility classes
-│
-├── modules/                          # Independent Feature Modules
-│   ├── 01-profile-engine/            # Unified Candidate Profile (Single Source of Truth)
-│   ├── 02-talent-score/              # 6-Axis AI Talent Score™ Engine
-│   ├── 03-resume-builder/            # ATS-Friendly Resume PDF Generator
-│   ├── 04-career-guidance/           # Skill Gap & Career Roadmap Engine
-│   ├── 05-job-matching/              # HNSW Vector Cosine Job Matcher
-│   ├── 06-interview/                 # WebRTC Video Intake & Judge0 Code Sandbox
-│   ├── 07-fraudguard/                # SHA-256 Merkle Root & Git Commit Forensics
-│   ├── 08-recruiter/                 # Candidate Evaluation Kanban Pipeline
-│   ├── 09-hackathon/                 # Hackathon Leaderboard & 1-Click Offer Generator
-│   └── 10-analytics/                 # 5-Agent AI Swarm & Executive Analytics
-│
-├── src/                              # Production React 19 Frontend Shell
-│   ├── App.jsx                       # View Router & Shell Context
-│   ├── index.css                     # Custom CSS Design System & Utility Classes
-│   ├── components/                   # UI Components
-│   └── shared/                       # Shared UI Primitives
-│
-├── vercel.json                       # Vercel Deployment Configuration
-├── README.md                         # This file
-└── package.json                      # Dependencies & Scripts
+| Area | Status at Baseline | Implementation |
+|---|---|---|
+| AI Profile Builder (multi-source upload, GitHub OAuth, identity fusion) | **Baseline — Live API** | `src/components/ProfileBuilder.jsx` → `/api/profile/*`, `/api/auth/github/*` |
+| AI Career Guidance | **Baseline — Live API** | `src/components/CareerGuidance.jsx` → `/api/profile/fuse`, `/api/career/guidance` |
+| AI Video Interview (WebRTC, MediaPipe FaceMesh, STT/TTS, LLM Q&A) | **Baseline — Live API** | `src/components/TruGenInterview.jsx` → `/api/trugen/*` |
+| Landing Page & Dual-Role Navigation Shell | **Baseline — Implemented UI** | `LandingPage.jsx`, `LeftSidebarRail.jsx`, `Navbar.jsx`, `ErrorBoundary.jsx` |
+| FraudGuard, Hackathon Pipeline, Recruiter Studio, Pitch Analyzer, Multi-Agent Swarm | **Baseline — UI / Mock Data** | Standalone React views awaiting backend integration |
+| Job Explore, Developer Cloud, Code Sandbox, Application Tracker, Candidate Hub | **Baseline — UI / Mock Data** | Standalone React views awaiting backend integration |
+| Automated Tests (`pytest`, `vitest`) & GitHub Actions CI | **Planned (Post-Baseline)** | Tracked in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) |
+| Production CORS, OAuth Env Config & Bundle Code-Splitting | **Planned (Post-Baseline)** | Tracked in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) |
+
+See [docs/FEATURES.md](docs/FEATURES.md) for the full module-by-module breakdown.
+
+---
+
+## Technology Stack
+
+- **Frontend:** React 19, Vite 6, Tailwind CSS 4, Lucide React, Recharts, jsPDF, html2canvas, `@mediapipe/face_mesh`, `@paper-design/shaders`
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, Pydantic, HTTPX, `python-dotenv`, `python-multipart`
+- **AI / Document Parsing:** Groq SDK, Google Generative AI (Gemini), `pdfplumber`, `PyPDF2`, `python-docx`, Pillow
+- **Database / Storage:** Supabase (PostgreSQL + `pgvector` schema in `supabase_schema.sql`), with in-memory fallback for local development
+- **Deployment Target:** Vercel (frontend SPA via `vercel.json`); backend containerization & hosting documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
+---
+
+## Project Structure
+
+```text
+.
+├── backend/
+│   ├── main.py                  # FastAPI app (19 REST endpoints)
+│   ├── requirements.txt         # Python dependencies
+│   ├── .env.example             # Environment variable template
+│   └── services/                # LLM, GitHub, resume, profile, interview & DB services
+├── docs/
+│   ├── API_DOCUMENTATION.md     # Implemented FastAPI endpoint reference
+│   ├── CONTRIBUTING.md          # Branching, PR review & commit guidelines
+│   ├── DEPLOYMENT.md            # Local, Vercel, backend & Supabase setup guide
+│   ├── FEATURES.md              # Baseline vs. planned feature inventory
+│   ├── PROJECT_ARCHITECTURE.md  # Architecture diagram & frontend/backend flow
+│   ├── TEAM_CONTRIBUTIONS.md    # Laukik & Aayush contribution ledger
+│   └── screenshots/             # UI & deployment evidence screenshots
+├── modules/                     # Module specification READMEs (01–10)
+├── public/                      # Static assets
+├── src/
+│   ├── App.jsx                  # View switcher & dual-role shell state
+│   ├── index.css                # Tailwind v4 + custom design tokens
+│   ├── components/              # Feature views & shared UI primitives
+│   └── hooks/                   # Camera, MediaPipe, STT/TTS & timer hooks
+├── DEVELOPMENT_LOG.md           # Truthful round-by-round engineering log
+├── MODULE_REGISTRY.md           # Module route/component registry
+├── PROJECT_STATE.md             # Accurate project snapshot
+├── supabase_schema.sql          # PostgreSQL + pgvector schema
+├── start.bat                    # Windows full-stack dev launcher
+├── vercel.json                  # Vercel SPA rewrite configuration
+├── vite.config.js               # Vite build & /api proxy config
+└── package.json                 # Frontend scripts & dependencies
 ```
 
 ---
 
-## 🧱 The 10 Engineering Modules & Owners
+## Local Setup
 
-Each module in `modules/` contains its own dedicated `README.md`:
+### Prerequisites
+- Node.js 18+ and npm
+- Python 3.11+ and pip
 
-| Module Directory | Purpose | Primary Component | Owned DB Tables |
-|---|---|---|---|
-| [`modules/01-profile-engine`](modules/01-profile-engine/README.md) | Single Source of Truth candidate profile & resume parser | `CandidateHub.jsx` | `candidate_profiles`, `candidate_skills` |
-| [`modules/02-talent-score`](modules/02-talent-score/README.md) | 6-Axis AI Talent Score™ calculation | `CandidateHub.jsx` | Derived profile columns |
-| [`modules/03-resume-builder`](modules/03-resume-builder/README.md) | ATS-friendly PDF resume generator | `CandidateHub.jsx` | Consumes profiles |
-| [`modules/04-career-guidance`](modules/04-career-guidance/README.md) | Skill gap analysis & career roadmaps | `CandidateHub.jsx` | Consumes skills & jobs |
-| [`modules/05-job-matching`](modules/05-job-matching/README.md) | Engineering job roles in India & vector match | `MercorExploreView.jsx` | `job_roles` |
-| [`modules/06-interview`](modules/06-interview/README.md) | WebRTC video intake & Judge0 code sandbox | `TruGenInterview.jsx` | `vetting_evaluations` |
-| [`modules/07-fraudguard`](modules/07-fraudguard/README.md) | SHA-256 Merkle root & commit forensics | `FraudGuard.jsx` | `fraud_forensics` |
-| [`modules/08-recruiter`](modules/08-recruiter/README.md) | Candidate Kanban evaluation pipeline | `RecruiterStudio.jsx` | `applications`, `users` |
-| [`modules/09-hackathon`](modules/09-hackathon/README.md) | Leaderboard, PR charts & 1-click offer generator | `HackathonPipeline.jsx` | Consumes applications |
-| [`modules/10-analytics`](modules/10-analytics/README.md) | 5-Agent AI Swarm & executive analytics | `MultiAgentSwarm.jsx` | Consumes evaluations |
-
----
-
-## ⚡ Quick Start for Developers
-
-### 1. Clone & Install
+### 1. Frontend Setup
 
 ```bash
-# Clone the repository
-git clone https://github.com/Laukikrathod2007/data_axle.git
-cd data_axle
-
-# Install dependencies
 npm install
-
-# Start the Vite development server
 npm run dev
 ```
 
-App opens at **`http://localhost:5173`**
+Frontend runs at `http://localhost:5173` and proxies `/api/*` requests to `http://127.0.0.1:8000` (configured in `vite.config.js`).
 
-### 2. Build Verification
+### 2. Backend Setup
 
 ```bash
-# Always test build before submitting a Pull Request
-npm run build
+cd backend
+pip install -r requirements.txt
+cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
+python main.py
 ```
 
----
+Backend runs at `http://127.0.0.1:8000` with interactive Swagger docs at `http://127.0.0.1:8000/docs`.
 
-## 🔀 Git Workflow & Branch Safety
+### 3. Production Build & Syntax Checks
 
-To prevent merge conflicts when multiple developers work simultaneously:
+```bash
+# Frontend production build
+npm run build
 
-### 1. Branch Naming
-- **Features:** `feature/01-profile-parser` or `feature/06-judge0-api`
-- **Fixes:** `fix/mercor-apply-modal`
-- **Chores:** `chore/bundle-splitting`
+# Backend syntax check
+python -m py_compile backend/main.py backend/services/*.py
+```
 
-### 2. Pull Request Rules
-- Target branch is always `main`.
-- Must satisfy the **Definition of Done** in [`docs/ENGINEERING_PLAYBOOK.md`](docs/ENGINEERING_PLAYBOOK.md).
-- `npm run build` must complete with **0 errors**.
+### Environment Variables
 
-### 3. File Conflict Warning
-⚠️ **High Conflict Risk Files:** Exercise caution when modifying:
-- `src/App.jsx` (Add view IDs inside `VIEWS` object only)
-- `src/index.css` (Append new utility classes at bottom of file)
-- `src/components/LeftSidebarRail.jsx`
-- `src/components/Navbar.jsx`
-
-Work within your assigned module in `modules/` or component in `src/components/`.
+All required/optional backend keys are documented in [backend/.env.example](backend/.env.example) and explained in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Never commit `.env` files or API keys.
 
 ---
 
-## 🎨 UI Design Tokens
+## Documentation Index
 
-When styling components, use the standard design system tokens defined in [`docs/UI_DESIGN_SYSTEM.md`](docs/UI_DESIGN_SYSTEM.md):
+- [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) — Chronological record of baseline and post-baseline tasks
+- [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) — System design, data flow & architecture diagram
+- [docs/FEATURES.md](docs/FEATURES.md) — Live API vs. mock UI vs. planned features
+- [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) — All 19 implemented FastAPI endpoints
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Environment, local run, Vercel & backend deployment guide
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — Branching, conventional commits & PR review workflow
+- [docs/TEAM_CONTRIBUTIONS.md](docs/TEAM_CONTRIBUTIONS.md) — Team roles and verified contribution tracking
+- [PROJECT_STATE.md](PROJECT_STATE.md) — Accurate current snapshot of build, tests, and technical debt
 
-- **Background:** `#f8fafc` (`bg-[#f8fafc]`)
-- **Headings:** `#0f172a` (`text-slate-900`)
-- **Body Text:** `#64748b` (`text-slate-500`)
-- **Primary Buttons:** `.btn-indigo` (Indigo `#6366f1`)
-- **Secondary Buttons:** `.btn-slate` / `.btn-solid-white`
-- **Cards:** `.card-light` or `bg-white border border-slate-200 rounded-2xl`
-- **Inputs:** `.input-light`
+## Screenshots & Deployment Evidence
 
----
+Screenshots will be stored in [docs/screenshots/](docs/screenshots/README.md) as features are verified and deployed.
 
-## 🌐 Live Staging Deployment
+## Known Limitations (at Baseline)
 
-The frontend shell is live and automatically deployed via Vercel:
-👉 **[https://data-axle.vercel.app](https://data-axle.vercel.app)**
+- No automated test suites (`pytest` / `vitest`) or GitHub Actions CI yet.
+- `backend/main.py` currently uses permissive CORS (`allow_origins=["*"]`) and a hardcoded `GITHUB_REDIRECT` localhost URL.
+- Several recruiter/analytics modules run on client-side mock data rather than backend APIs.
+- Production frontend JS bundle is ~773 kB before chunk splitting (`manualChunks`).
+- No authentication/session middleware yet (`demo-user` fallback in local mode).
+- No backend deployment config (`Dockerfile` / PaaS manifest) yet.
 
----
+## Future Improvements
 
-<div align="center">
-
-*TalentForge AI — Modular Engineering Workspace*
-
-</div>
+1. Tighten CORS and OAuth redirect configuration via environment variables.
+2. Add missing `Navbar.jsx` route metadata and remove/consolidate unused legacy components.
+3. Configure Vite `manualChunks` splitting to reduce initial bundle size.
+4. Connect mock recruiter/analytics modules (e.g., FraudGuard, Recruiter Studio) to real FastAPI endpoints.
+5. Add `pytest` backend tests, `vitest` frontend tests, and a GitHub Actions CI pipeline.
+6. Containerize and deploy the FastAPI backend alongside the Vercel frontend.

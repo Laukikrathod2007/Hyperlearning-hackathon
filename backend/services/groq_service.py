@@ -1,4 +1,4 @@
-"""Groq service — Data Axle Identity Resolution Fusion Engine.
+"""Groq service — Identity Resolution Fusion Engine.
 
 Fallback chain: Groq API → heuristic merge → smart demo.
 Never crashes — always returns a structured master talent profile with confidence tags and discrepancy analysis.
@@ -13,7 +13,7 @@ GROQ_KEYS = [
 ]
 GROQ_KEYS = [k for k in GROQ_KEYS if k]
 
-FUSION_SYS_PROMPT = """You are the Data Axle Identity Resolution Engine.
+FUSION_SYS_PROMPT = """You are the TalentForge Identity Resolution Engine.
 Your branded capability is fusing multi-source heterogeneous candidate data (Resume text, LinkedIn PDF export, GitHub API JSON, Certificates, Hackathons, Community profiles, or Chat Q&A) into ONE Master Talent Identity.
 
 RULES:
@@ -41,7 +41,7 @@ OUTPUT ONLY VALID JSON:
     "education": {"value": "", "confidence": "verified", "source": ""},
     "github_username": {"value": "", "confidence": "verified", "source": ""},
     "linkedin_url": {"value": "", "confidence": "inferred", "source": "LinkedIn Export PDF"},
-    "summary": {"value": "", "confidence": "inferred", "source": "Data Axle Fusion Agent"}
+    "summary": {"value": "", "confidence": "inferred", "source": "TalentForge Fusion Agent"}
   },
   "skills": [
     {"name": "React", "confidence": "verified", "source": "GitHub API"},
@@ -64,7 +64,7 @@ def _try_groq_fusion(sources_payload: str, api_key: str) -> dict:
         model="llama-3.3-70b-versatile",
         messages=[
             {"role": "system", "content": FUSION_SYS_PROMPT},
-            {"role": "user", "content": f"Perform Data Axle Identity Resolution on candidate sources:\n{sources_payload}"}
+            {"role": "user", "content": f"Perform Identity Resolution on candidate sources:\n{sources_payload}"}
         ],
         temperature=0.2,
         max_tokens=4096,
@@ -144,7 +144,7 @@ def _heuristic_merge(sources: list) -> dict:
         "education": {"value": education or "B.S. Computer Science", "confidence": "inferred" if education else "manual", "source": "Resume/Cert"},
         "github_username": {"value": github_username, "confidence": "verified" if github_username else "manual", "source": "GitHub API"},
         "linkedin_url": {"value": linkedin_url, "confidence": "inferred" if linkedin_url else "manual", "source": "LinkedIn PDF"},
-        "summary": {"value": " | ".join(summary_parts) or f"Master identity resolved across {len(sources)} candidate sources.", "confidence": "inferred", "source": "Data Axle Fusion Engine"},
+        "summary": {"value": " | ".join(summary_parts) or f"Master identity resolved across {len(sources)} candidate sources.", "confidence": "inferred", "source": "TalentForge Fusion Engine"},
     }
 
     completeness = min(100, max(30, sum(1 for v in profile.values() if v["value"]) * 11 + len(skills) * 4))
@@ -159,13 +159,13 @@ def _heuristic_merge(sources: list) -> dict:
         "discrepancies": discrepancies,
         "sources_fused": len(sources),
         "profile_completeness": round(completeness),
-        "_method": "data-axle-heuristic-fusion",
+        "_method": "talentforge-heuristic-fusion",
     }
 
 
 def fuse_profile(sources: list) -> dict:
     """
-    Data Axle Identity Resolution — multi-source identity fusion.
+    Identity Resolution — multi-source identity fusion.
     Tries Groq key 1 → Groq key 2 → heuristic merge engine.
     Always returns valid JSON with confidence tags and discrepancy checks.
     """
@@ -177,12 +177,12 @@ def fuse_profile(sources: list) -> dict:
     for idx, key in enumerate(GROQ_KEYS):
         try:
             result = _try_groq_fusion(sources_payload, key)
-            result["_method"] = f"data-axle-groq-llama3-{idx+1}"
+            result["_method"] = f"talentforge-groq-llama3-{idx+1}"
             result["sources_fused"] = len(sources)
-            print(f"[DataAxle Fusion] [SUCCESS] Groq key #{idx+1} identity resolution success")
+            print(f"[Fusion] [SUCCESS] Groq key #{idx+1} identity resolution success")
             return result
         except Exception as e:
-            print(f"[DataAxle Fusion] Groq key #{idx+1} failed: {str(e)[:80]}")
+            print(f"[Fusion] Groq key #{idx+1} failed: {str(e)[:80]}")
 
-    print(f"[DataAxle Fusion] [WARNING] Using Data Axle heuristic merge engine")
+    print(f"[Fusion] [WARNING] Using heuristic merge engine")
     return _heuristic_merge(sources)

@@ -39,7 +39,7 @@ def _try_groq_call(messages: list, temperature: float, max_tokens: int) -> str:
             print(f"[TruGen] Groq key #{idx+1} failed: {str(e)[:80]}")
     raise last_error or Exception("All Groq keys exhausted")
 
-INTERVIEWER_SYS = """You are TruGen Interviewer Agent for DataAxle TalentIQ.
+INTERVIEWER_SYS = """You are TruGen Interviewer Agent for TalentForge TalentIQ.
 Conduct a professional technical + behavioral interview (5-7 exchanges total).
 
 RULES:

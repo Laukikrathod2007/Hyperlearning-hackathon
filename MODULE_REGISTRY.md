@@ -1,4 +1,4 @@
-# DataAxle TalentIQ — Module Registry
+# TalentForge TalentIQ — Module Registry
 
 ## Golden Rules for All Team Members
 

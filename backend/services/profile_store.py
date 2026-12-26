@@ -1,5 +1,5 @@
 """
-Profile store — Supabase postgres persistence for Data Axle Master Talent Identity.
+Profile store — Supabase postgres persistence for Master Talent Identity.
 Provides fallback to in-memory dictionary if Supabase is unavailable.
 """
 import os

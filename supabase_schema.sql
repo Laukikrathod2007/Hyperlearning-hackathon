@@ -1,4 +1,4 @@
--- DataAxle TalentIQ — Database Schema
+-- TalentForge TalentIQ — Database Schema
 -- Run this in Supabase SQL Editor
 
 -- Enable pgvector extension for vector similarity search (Module 5)

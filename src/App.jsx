@@ -23,7 +23,7 @@ import ErrorBoundary      from './components/ErrorBoundary'
 // ═══════════════════════════════════════════════════════════════
 const VIEWS = {
   // —— Applicant views ——
-  profile:  ProfileBuilder,        // M01 — Data Axle Identity Resolution
+  profile:  ProfileBuilder,        // M01 — Identity Resolution
   career:   CareerGuidance,        // M04 — AI Career Guidance
   home:     ProfileBuilder,        // M01 — Same, quick-access alias
 
@@ -31,7 +31,7 @@ const VIEWS = {
   recruiter: RecruiterStudio,       // M12 — Recruiter Studio + Pipeline
   trugen:    TruGenInterview,      // M07 — TruGen AI Video Interview Agent
   pitch:     PitchAnalyzer,        // M09 — AI PPT Analyzer
-  fraud:     FraudGuard,           // M10 — Data Axle Trust & Git-Forensics
+  fraud:     FraudGuard,           // M10 — Trust & Git-Forensics
   hackathon: HackathonPipeline,    // M11 — Hackathon-to-Hiring Pipeline
   swarm:     MultiAgentSwarm,      // Bonus — Multi-Agent AI Swarm
 

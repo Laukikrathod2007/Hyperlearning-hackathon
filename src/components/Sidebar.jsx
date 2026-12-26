@@ -64,7 +64,7 @@ export default function Sidebar({ activeView, setActiveView, collapsed, setColla
         {!collapsed && (
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">TalentIQ</p>
-            <p className="truncate text-[10px] text-slate-500">by DataAxle</p>
+            <p className="truncate text-[10px] text-slate-500">by TalentForge</p>
           </div>
         )}
       </div>
