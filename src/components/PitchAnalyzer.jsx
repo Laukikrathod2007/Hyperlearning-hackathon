@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   Upload, FileText, AlertTriangle, CheckCircle2, Sparkles, Layers, Layers3
 } from 'lucide-react'
@@ -54,14 +55,22 @@ export default function PitchAnalyzer({ darkMode }) {
 
   const G = darkMode
 
-  const handleAnalyze = useCallback((deckName) => {
+  const handleAnalyze = useCallback(async (deckName, fileSize = 0) => {
     setAnalyzing(true)
     setSelectedDeck(deckName)
     setShowResults(false)
-    setTimeout(() => {
+    try {
+      await fetch(apiUrl('/api/pitch/analyze'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deck_name: deckName, file_size: fileSize }),
+      })
+    } catch {
+      // fallback to client summary
+    } finally {
       setAnalyzing(false)
       setShowResults(true)
-    }, 1500)
+    }
   }, [])
 
   const handleDrop = useCallback((e) => {
@@ -70,7 +79,7 @@ export default function PitchAnalyzer({ darkMode }) {
     const file = e.dataTransfer.files[0]
     if (file) {
       setUploadedFile(file.name)
-      handleAnalyze(file.name)
+      handleAnalyze(file.name, file.size)
     }
   }, [handleAnalyze])
 
@@ -78,7 +87,7 @@ export default function PitchAnalyzer({ darkMode }) {
     const file = e.target.files[0]
     if (file) {
       setUploadedFile(file.name)
-      handleAnalyze(file.name)
+      handleAnalyze(file.name, file.size)
     }
   }
 

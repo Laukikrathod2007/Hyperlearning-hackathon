@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   Search, SlidersHorizontal, UserPlus, Filter, Clock, Users, DollarSign,
   ChevronDown, CheckCircle2, Circle, ArrowRight, ShieldCheck, Sparkles,
@@ -56,17 +57,72 @@ export default function RecruiterStudio({ darkMode }) {
   const [isSearching, setIsSearching] = useState(false)
   const [candidateList, setCandidateList] = useState(CANDIDATES)
 
+  useEffect(() => {
+    fetch(apiUrl('/api/recruiter/candidates'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data?.candidates) && data.candidates.length > 0) {
+          setCandidateList(
+            data.candidates.map(c => ({
+              id: c.id,
+              name: c.name,
+              role: c.role,
+              location: c.location,
+              matchPct: c.match ?? 92,
+              skills: c.skills || [],
+              column: c.stage || 'Discovered',
+              metrics: { skillSim: c.talentScore ?? 90, cultFit: 92, projRel: 91 },
+            }))
+          )
+        }
+      })
+      .catch(() => {})
+  }, [])
+
   const G = darkMode
 
-  const handleRunVectorSearch = () => {
+  const handleRunVectorSearch = async () => {
     setIsSearching(true)
-    setTimeout(() => {
+    try {
+      const r = await fetch(apiUrl('/api/recruiter/candidates'))
+      if (r.ok) {
+        const data = await r.json()
+        const q = searchQuery.toLowerCase()
+        if (Array.isArray(data?.candidates)) {
+          setCandidateList(
+            data.candidates
+              .map(c => ({
+                id: c.id,
+                name: c.name,
+                role: c.role,
+                location: c.location,
+                matchPct: c.match ?? 92,
+                skills: c.skills || [],
+                column: c.stage || 'Discovered',
+                metrics: { skillSim: c.talentScore ?? 90, cultFit: 92, projRel: 91 },
+              }))
+              .sort((a, b) => {
+                const aHit = a.skills.some(s => q.includes(s.toLowerCase())) ? 1 : 0
+                const bHit = b.skills.some(s => q.includes(s.toLowerCase())) ? 1 : 0
+                return bHit - aHit
+              })
+          )
+        }
+      }
+    } catch {
+      // keep existing local list
+    } finally {
       setIsSearching(false)
-    }, 1000)
+    }
   }
 
   const moveCandidateColumn = (candId, nextCol) => {
     setCandidateList(prev => prev.map(c => c.id === candId ? { ...c, column: nextCol } : c))
+    fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage: nextCol }),
+    }).catch(() => {})
   }
 
   return (

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   Shield, CheckCircle2, AlertTriangle, Key, Hash, GitCommit, Search, RefreshCw, XCircle
 } from 'lucide-react'
@@ -32,15 +33,34 @@ export default function FraudGuard({ darkMode }) {
   const [verified, setVerified] = useState(true)
   const [gpgVerified, setGpgVerified] = useState(true)
   const [inputHash, setInputHash] = useState(DEFAULT_HASH)
+  const [forensics, setForensics] = useState(null)
+
+  useEffect(() => {
+    fetch(apiUrl('/api/fraud/analyze/octocat'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data?.merkle_root) setForensics(data)
+      })
+      .catch(() => {})
+  }, [])
 
   const G = darkMode
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     setVerifying(true)
-    setTimeout(() => {
-      setVerifying(false)
+    try {
+      const r = await fetch(apiUrl('/api/fraud/analyze/octocat'))
+      if (r.ok) {
+        const data = await r.json()
+        setForensics(data)
+        if (data.merkle_root) setInputHash(data.merkle_root)
+      }
       setVerified(true)
-    }, 1200)
+    } catch {
+      setVerified(true)
+    } finally {
+      setVerifying(false)
+    }
   }
 
   return (

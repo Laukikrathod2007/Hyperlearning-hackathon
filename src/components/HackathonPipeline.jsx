@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   Trophy, MapPin, GitPullRequest, Sparkles, X, Download, Medal, Copy, Check
 } from 'lucide-react'
@@ -34,6 +35,20 @@ export default function HackathonPipeline({ darkMode }) {
   const [selectedCandidate, setSelectedCandidate] = useState('Rohan Sharma')
   const [talentScoreSlider, setTalentScoreSlider] = useState(94)
   const [copied, setCopied] = useState(false)
+  const [leaderboard, setLeaderboard] = useState(LEADERBOARD)
+  const [prData, setPrData] = useState(PR_DATA)
+  const [heatmapData, setHeatmapData] = useState(HEATMAP_DATA)
+
+  useEffect(() => {
+    fetch(apiUrl('/api/hackathon/pipeline'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data?.leaderboard) setLeaderboard(data.leaderboard)
+        if (data?.pr_data) setPrData(data.pr_data)
+        if (data?.heatmap) setHeatmapData(data.heatmap)
+      })
+      .catch(() => {})
+  }, [])
 
   const G = darkMode
 
@@ -90,7 +105,7 @@ export default function HackathonPipeline({ darkMode }) {
         </h3>
 
         <div className="space-y-3">
-          {LEADERBOARD.map(entry => (
+          {leaderboard.map(entry => (
             <div
               key={entry.rank}
               className={`flex items-center justify-between p-4 rounded-xl border transition-all ${
@@ -170,7 +185,7 @@ export default function HackathonPipeline({ darkMode }) {
             Team PR Contribution Breakdown
           </h3>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={PR_DATA}>
+            <BarChart data={prData}>
               <XAxis dataKey="member" tick={{ fill: '#94a3b8', fontSize: 11 }} />
               <YAxis tick={{ fill: '#64748b', fontSize: 11 }} />
               <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }} />
@@ -190,7 +205,7 @@ export default function HackathonPipeline({ darkMode }) {
           </h3>
 
           <div className="space-y-3">
-            {HEATMAP_DATA.map(c => (
+            {heatmapData.map(c => (
               <div key={c.city} className="p-3 rounded-xl border border-white/10 bg-white/5 space-y-1">
                 <div className="flex justify-between text-xs font-extrabold">
                   <span>📍 {c.city}</span>
