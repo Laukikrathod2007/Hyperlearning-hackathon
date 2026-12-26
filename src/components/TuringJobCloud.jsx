@@ -8,7 +8,7 @@ const TURING_ROLES = [
   {
     id: 'turing-1',
     title: 'Lead GenAI & LLM Systems Engineer',
-    company: 'TalentForge Enterprise Core',
+    company: 'TalentIQ Enterprise Core',
     location: 'Bangalore, India (Hybrid)',
     rate: '₹32,00,000 / yr (₹32 LPA)',
     match: '96.4% AI Match',
@@ -38,7 +38,7 @@ const TURING_ROLES = [
   {
     id: 'turing-4',
     title: 'DevOps & Kubernetes Cloud Specialist',
-    company: 'TalentForge Global Compute',
+    company: 'TalentIQ Global Compute',
     location: 'Hyderabad, India (Remote)',
     rate: '₹26,00,000 / yr (₹26 LPA)',
     match: '90.5% AI Match',
@@ -74,7 +74,7 @@ export default function TuringJobCloud({ darkMode, onEnter }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-bold text-indigo-400">
-              <Globe className="h-3.5 w-3.5" /> TalentForge Developer Cloud
+              <Globe className="h-3.5 w-3.5" /> TalentIQ Developer Cloud
             </span>
             <h1 className="text-2xl font-black mt-2">Vetted Developer Cloud Jobs in India</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-600 font-medium'}`}>
@@ -153,7 +153,7 @@ export default function TuringJobCloud({ darkMode, onEnter }) {
           }`} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b pb-3 border-slate-300/30">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-indigo-400">TalentForge AI Developer Cloud</span>
+                <span className="text-[10px] font-extrabold uppercase text-indigo-400">TalentIQ Developer Cloud</span>
                 <h3 className="text-lg font-black">{selectedRole.title}</h3>
                 <p className="text-xs text-emerald-400 font-bold">{selectedRole.rate}</p>
               </div>

@@ -217,7 +217,7 @@ export default function MultiAgentSwarm({ darkMode }) {
             <span className="h-3 w-3 rounded-full bg-amber-400" />
             <span className="h-3 w-3 rounded-full bg-emerald-500" />
           </div>
-          <span className="ml-2 font-mono text-xs text-slate-400 font-bold">talentforge-swarm-console@talentiq ~ bash</span>
+          <span className="ml-2 font-mono text-xs text-slate-400 font-bold">talentiq-swarm-console@talentiq ~ bash</span>
           {running && <span className="ml-auto text-xs font-bold text-emerald-400 animate-pulse">● SWARM DELIBERATING</span>}
         </div>
 

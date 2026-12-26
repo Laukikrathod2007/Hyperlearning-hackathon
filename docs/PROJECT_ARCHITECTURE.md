@@ -1,4 +1,4 @@
-# Project Architecture — TalentForge TalentIQ
+# Project Architecture — TalentIQ
 
 This document describes the **actual implemented architecture** of the application as established at the Hyperlearning baseline.
 
@@ -41,7 +41,7 @@ flowchart LR
 ## 2. Repository Layout
 
 ```text
-TalentForge_AI/
+TalentIQ/
 ├── backend/
 │   ├── main.py                      # FastAPI entry point (19 REST endpoints)
 │   ├── requirements.txt             # Python dependencies

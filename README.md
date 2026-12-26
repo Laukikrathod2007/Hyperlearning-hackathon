@@ -1,4 +1,4 @@
-# TalentForge TalentIQ — Hyperlearning Hackathon
+# TalentIQ — Hyperlearning Hackathon
 
 > Autonomous AI talent intelligence and evaluation platform built with **React 19**, **Vite 6**, **Tailwind CSS 4**, **FastAPI**, **Groq / Gemini LLMs**, and **Supabase (PostgreSQL + pgvector)**.
 
@@ -19,7 +19,7 @@ Technical hiring and hackathon evaluation rely on fragmented, self-reported prof
 
 ## Solution Overview
 
-TalentForge TalentIQ combines a dual-role **Applicant Portal** and **Recruiter Studio** (React SPA) with a **FastAPI** backend that handles multi-source identity resolution, document parsing, GitHub data ingestion, career guidance, and AI video interview orchestration—with automatic in-memory and heuristic fallbacks when optional external API keys are not configured.
+TalentIQ combines a dual-role **Applicant Portal** and **Recruiter Studio** (React SPA) with a **FastAPI** backend that handles multi-source identity resolution, document parsing, GitHub data ingestion, career guidance, and AI video interview orchestration—with automatic in-memory and heuristic fallbacks when optional external API keys are not configured.
 
 ---
 

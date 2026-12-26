@@ -1,4 +1,4 @@
-# TalentForge AI — Code Style & Quality Standards
+# TalentIQ — Code Style & Quality Standards
 
 ---
 

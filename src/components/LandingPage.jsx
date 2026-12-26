@@ -49,7 +49,7 @@ const FEATURES = [
 
 const FAQS = [
   {
-    q: 'How does TalentForge prevent fraudulent candidates and proxy interviews?',
+    q: 'How does TalentIQ prevent fraudulent candidates and proxy interviews?',
     a: 'Our FraudGuard system calculates SHA-256 Merkle tree hashes for every repository commit and tracks commit velocity. If code is dumped in bulk or GPG signatures fail, the submission is immediately flagged. Additionally, TruGen AI video interviews use gaze tracking and keystroke dynamics to detect impersonation in real time.',
   },
   {
@@ -61,8 +61,8 @@ const FAQS = [
     a: 'The score is a 6-axis weighted index: Coding Quality (30%), System Architecture (20%), Problem Solving (20%), Commit Consistency (15%), Technical Leadership (10%), and Cultural Alignment (5%). Each axis includes plain-language explainability bullets so candidates and recruiters understand exactly what drove the score.',
   },
   {
-    q: 'What kind of roles does TalentForge specialise in, and what are the typical salary ranges?',
-    a: 'TalentForge focuses on high-demand engineering roles in India — Full Stack, ML/AI, Backend, DevOps, and Cloud. Salary packages range from ₹18 LPA to ₹50 LPA (INR annual), with each role having salary verified by at least two market benchmarks before posting.',
+    q: 'What kind of roles does TalentIQ specialise in, and what are the typical salary ranges?',
+    a: 'TalentIQ focuses on high-demand engineering roles in India — Full Stack, ML/AI, Backend, DevOps, and Cloud. Salary packages range from ₹18 LPA to ₹50 LPA (INR annual), with each role having salary verified by at least two market benchmarks before posting.',
   },
 ]
 
@@ -103,10 +103,10 @@ export default function LandingPage({ onEnter }) {
           {/* Logo */}
           <div onClick={() => go('mercor')} className="flex items-center gap-2.5 cursor-pointer select-none">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-xs shadow-sm">
-              TF
+              IQ
             </div>
             <span className="text-[15px] font-black tracking-tight text-slate-900">
-              TalentForge <span className="text-indigo-600">TalentIQ</span>
+              Talent<span className="text-indigo-600">IQ</span>
             </span>
           </div>
 
@@ -153,7 +153,7 @@ export default function LandingPage({ onEnter }) {
           </h1>
 
           <p className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-600 font-medium">
-            TalentForge AI is India's end-to-end autonomous hiring platform — AI video screening, live code sandboxes, git forensics fraud prevention, and smart skill matching from application to offer in under 24 hours.
+            TalentIQ is India's end-to-end autonomous hiring platform — AI video screening, live code sandboxes, git forensics fraud prevention, and smart skill matching from application to offer in under 24 hours.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -193,7 +193,7 @@ export default function LandingPage({ onEnter }) {
         <div className="mx-auto max-w-7xl">
           <div className="mb-14 text-center space-y-3">
             <span className="text-[12px] font-bold uppercase tracking-widest text-indigo-600">4-Stage Vetting Pipeline</span>
-            <h2 className="text-4xl font-black text-slate-900">How TalentForge works</h2>
+            <h2 className="text-4xl font-black text-slate-900">How TalentIQ works</h2>
             <p className="text-[15px] text-slate-600 font-medium max-w-xl mx-auto">
               Every candidate goes through a deterministic, multi-agent pipeline from identity verification to enterprise placement.
             </p>
@@ -370,7 +370,7 @@ export default function LandingPage({ onEnter }) {
             Ready to build your dream<br />engineering team?
           </h2>
           <p className="text-lg text-indigo-200 font-medium">
-            Join 2,400+ verified engineers and 200+ companies on TalentForge AI.
+            Join 2,400+ verified engineers and 200+ companies on TalentIQ.
           </p>
           <div className="flex flex-wrap justify-center gap-4 pt-2">
             <button
@@ -393,8 +393,8 @@ export default function LandingPage({ onEnter }) {
       <footer className="border-t border-slate-200 bg-white px-6 py-8">
         <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-xs">TF</div>
-            <span className="text-[13px] font-bold text-slate-900">TalentForge <span className="text-indigo-600">TalentIQ</span></span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-xs">IQ</div>
+            <span className="text-[13px] font-bold text-slate-900">Talent<span className="text-indigo-600">IQ</span></span>
           </div>
           <p className="text-[12px] text-slate-500 font-medium">
             India's AI-first engineering hiring platform · End-to-end hiring in &lt; 24 hours

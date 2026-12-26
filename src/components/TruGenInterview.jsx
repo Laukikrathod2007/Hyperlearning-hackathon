@@ -336,7 +336,7 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
           Need help? Speak clearly and answer at your own pace.
         </div>
         <div className="flex items-center gap-4 text-[10px] text-white/20">
-          <span className="flex items-center gap-1"><Shield className="h-3 w-3 text-indigo-400/50" /> TalentForge TalentIQ</span>
+          <span className="flex items-center gap-1"><Shield className="h-3 w-3 text-indigo-400/50" /> TalentIQ</span>
           <span className="flex items-center gap-1"><Eye className="h-3 w-3 text-emerald-400/50" /> Integrity monitoring active</span>
         </div>
       </div>

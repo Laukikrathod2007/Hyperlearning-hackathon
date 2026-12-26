@@ -1,4 +1,4 @@
-# TalentForge AI — Production Database Schema & Migration Spec
+# TalentIQ — Production Database Schema & Migration Spec
 
 **Database Engine:** PostgreSQL 16+ / Supabase  
 **ORM Support:** Prisma / Drizzle ORM  

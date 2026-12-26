@@ -1,4 +1,4 @@
-# TalentForge AI — Engineering Task Board
+# TalentIQ — Engineering Task Board
 
 ---
 

@@ -1,4 +1,4 @@
-# PROJECT_STATE.md — TalentForge TalentIQ Baseline Snapshot
+# PROJECT_STATE.md — TalentIQ Baseline Snapshot
 
 **Last Updated:** 2026-12-27  
 **Repository:** `https://github.com/Laukikrathod2007/Hyperlearning-hackathon`  

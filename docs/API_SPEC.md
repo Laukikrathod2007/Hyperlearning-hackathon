@@ -1,7 +1,7 @@
-# TalentForge AI — REST & WebSocket API Specification
+# TalentIQ — REST & WebSocket API Specification
 
 **Version:** 1.0.0  
-**Base URL:** `https://api.talentforge.ai/v1`  
+**Base URL:** `https://api.talentiq.ai/v1`  
 **Authentication:** Bearer JWT Token  
 **Format:** JSON (`application/json`)
 
@@ -45,7 +45,7 @@
     {
       "id": "r1",
       "title": "Lead GenAI & LLM Systems Engineer",
-      "company": "TalentForge AI Core Lab",
+      "company": "TalentIQ Core Lab",
       "category": "ML, Data & AI",
       "salaryPackageInr": "₹32 LPA",
       "location": "Bangalore",

@@ -49,7 +49,7 @@ export default function CodilitySandboxView({ darkMode }) {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 px-3 py-1 text-xs font-bold text-blue-400">
               <Code2 className="h-3.5 w-3.5" /> Stage 3 Assessment Engine
             </span>
-            <h1 className="text-2xl font-black mt-2">TalentForge Code Sandbox IDE (Judge0 Pytest)</h1>
+            <h1 className="text-2xl font-black mt-2">TalentIQ Code Sandbox IDE (Judge0 Pytest)</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-600 font-medium'}`}>
               Live VS Code algorithmic & system challenge sandbox with real-time Judge0 test execution.
             </p>

@@ -446,7 +446,7 @@ export default function ExploreMarketplace() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Company / Project Name</label>
               <input
                 type="text"
-                defaultValue="TalentForge Enterprise Client"
+                defaultValue="TalentIQ Enterprise Client"
                 className="w-full rounded-xl border border-white/10 bg-white/5 p-2.5 text-sm text-white outline-none focus:border-purple-500"
               />
             </div>

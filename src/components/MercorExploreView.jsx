@@ -10,7 +10,7 @@ const ROLES = [
   {
     id: 'r1', hot: true, category: 'ML, Data & AI',
     title: 'Lead GenAI & LLM Systems Engineer',
-    company: 'TalentForge AI Core Lab',
+    company: 'TalentIQ Core Lab',
     desc: 'Build distributed PyTorch training pipelines, Ray cluster scaling, synthetic dataset schema generation, and FastAPI inference microservices.',
     salary: '₹32 LPA', salaryFull: '₹32,00,000 / yr',
     location: 'Bangalore', mode: 'Hybrid',
@@ -56,7 +56,7 @@ const ROLES = [
   {
     id: 'r4', hot: false, category: 'DevOps',
     title: 'DevOps & Kubernetes Cloud Specialist',
-    company: 'TalentForge Global Compute',
+    company: 'TalentIQ Global Compute',
     desc: 'Manage AWS/GCP Kubernetes clusters, Terraform IaC deployment manifests, CI/CD GitHub Actions pipelines, and Prometheus monitoring.',
     salary: '₹26 LPA', salaryFull: '₹26,00,000 / yr',
     location: 'Hyderabad', mode: 'Remote',
@@ -148,7 +148,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="badge-indigo"><Briefcase className="h-3 w-3" /> TalentForge Job Board</span>
+              <span className="badge-indigo"><Briefcase className="h-3 w-3" /> TalentIQ Job Board</span>
               <span className="badge-emerald">Live · {ROLES.length} open roles</span>
             </div>
             <h1 className="text-2xl font-black text-slate-900">Explore Engineering Roles in India</h1>
@@ -342,7 +342,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
             {/* Modal header */}
             <div className="bg-indigo-600 px-6 py-4 text-white flex items-start justify-between">
               <div>
-                <p className="text-[11px] font-bold text-indigo-200 uppercase tracking-wider">Apply · TalentForge AI</p>
+                <p className="text-[11px] font-bold text-indigo-200 uppercase tracking-wider">Apply · TalentIQ</p>
                 <h3 className="text-[16px] font-black mt-0.5">{active.title}</h3>
                 <p className="text-[12px] text-indigo-200 mt-0.5">{active.salary} · {active.location}, India · {active.mode}</p>
               </div>
@@ -357,7 +357,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
                   <div className="mx-auto h-14 w-14 rounded-full bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-2xl">✓</div>
                   <h4 className="text-xl font-black text-slate-900">Application Submitted!</h4>
                   <p className="text-[13px] text-slate-600 font-medium max-w-xs mx-auto">
-                    Your application for <strong>{active.title}</strong> is now in the TalentForge pipeline.
+                    Your application for <strong>{active.title}</strong> is now in the TalentIQ pipeline.
                     {resumeFile && ` Resume "${resumeFile.name}" has been uploaded.`}
                   </p>
                   <div className="flex gap-3 pt-2 max-w-xs mx-auto">

@@ -1,4 +1,4 @@
-# TalentForge TalentIQ — Module Registry
+# TalentIQ — Module Registry
 
 ## Golden Rules for All Team Members
 

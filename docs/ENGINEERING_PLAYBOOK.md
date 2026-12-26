@@ -1,4 +1,4 @@
-# TalentForge AI — Engineering Playbook & Definition of Done
+# TalentIQ — Engineering Playbook & Definition of Done
 
 **Target Audience:** Staff Engineers, Modular Developers, AI Coding Agents  
 **Purpose:** Ensure parallel multi-developer work without merge conflicts or regressions.

@@ -1,4 +1,4 @@
-# TalentForge AI — UI Design System & Token Specification
+# TalentIQ — UI Design System & Token Specification
 
 ---
 

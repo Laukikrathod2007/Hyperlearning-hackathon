@@ -1,5 +1,5 @@
 """
-TalentForge TalentIQ — Backend API
+TalentIQ — Backend API
 Python FastAPI • Gemini LLM • Groq Identity Resolution • GitHub API • Supabase Persistence
 """
 import os
@@ -33,7 +33,7 @@ GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
 GITHUB_REDIRECT = "http://localhost:5173/auth/github/callback"
 
 app = FastAPI(
-    title="TalentForge TalentIQ API",
+    title="TalentIQ API",
     version="2.0.0",
     docs_url="/docs",
 )
@@ -383,7 +383,7 @@ async def trugen_get(interview_id: str):
 async def health():
     return {
         "status": "healthy",
-        "service": "TalentForge TalentIQ",
+        "service": "TalentIQ",
         "version": "2.0.0",
         "supabase_configured": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_ANON_KEY")),
         "groq_configured": bool(os.getenv("GROQ_API_KEY")),
@@ -393,7 +393,7 @@ async def health():
 if __name__ == "__main__":
     import uvicorn
     print("""\n    ============================================
-       TalentForge TalentIQ Backend API v2.0
+       TalentIQ Backend API v2.0
        http://127.0.0.1:8000/docs
     ============================================\n""")
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)

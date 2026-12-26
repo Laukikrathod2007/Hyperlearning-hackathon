@@ -8,7 +8,7 @@ const APPS = [
   {
     id: 'APP-2026-8941',
     role: 'Lead GenAI & LLM Systems Engineer',
-    company: 'TalentForge AI Core Lab',
+    company: 'TalentIQ Core Lab',
     location: 'Bangalore, India · Hybrid',
     salary: '₹32 LPA',
     appliedDate: 'July 24, 2026',

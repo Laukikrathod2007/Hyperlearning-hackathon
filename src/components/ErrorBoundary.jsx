@@ -11,7 +11,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('TalentForge TalentIQ ErrorBoundary caught an error:', error, errorInfo)
+    console.error('TalentIQ ErrorBoundary caught an error:', error, errorInfo)
   }
 
   render() {

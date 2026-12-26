@@ -1,4 +1,4 @@
-# TalentForge AI — Module Specifications & Boundaries
+# TalentIQ — Module Specifications & Boundaries
 
 This document defines the 10 core modules in the `modules/` directory.
 

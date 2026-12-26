@@ -58,7 +58,7 @@ export default function CandidateHub({ darkMode, onEnter, activeTab = 'profile' 
               </div>
               <div>
                 <h1 className="text-3xl font-black">Hello, {legalName.split(' ')[0]}!</h1>
-                <p className="text-xs text-slate-300">Welcome to your TalentForge Applicant Portal.</p>
+                <p className="text-xs text-slate-300">Welcome to your TalentIQ Applicant Portal.</p>
               </div>
             </div>
 

@@ -8,7 +8,7 @@ import {
 
 const LEADERBOARD = [
   { rank: 1, team: 'NeuralForge', members: 'Arjun M., Sneha R.', score: 97.2, location: 'Bangalore', badge: '🥇 Gold Medalist' },
-  { rank: 2, team: 'TalentForge AI', members: 'Rohan S., Priya P.', score: 94.8, location: 'Delhi', badge: '🥈 Silver Medalist' },
+  { rank: 2, team: 'TalentIQ', members: 'Rohan S., Priya P.', score: 94.8, location: 'Delhi', badge: '🥈 Silver Medalist' },
   { rank: 3, team: 'PyTorch Pioneers', members: 'Vikram S., Ananya D.', score: 92.1, location: 'Pune', badge: '🥉 Bronze Medalist' },
   { rank: 4, team: 'CloudMind', members: 'Karan J., Meera K.', score: 89.5, location: 'Hyderabad', badge: '4th Place' },
   { rank: 5, team: 'AgentSwarm', members: 'Dev P., Riya S.', score: 87.3, location: 'Delhi', badge: '5th Place' },
@@ -63,7 +63,7 @@ export default function HackathonPipeline({ darkMode }) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 px-3 py-1 text-xs font-bold text-amber-400">
-              <Trophy className="h-3.5 w-3.5" /> Global AI Hackathon Organized by TalentForge
+              <Trophy className="h-3.5 w-3.5" /> Global AI Hackathon Organized AI Hiring Platform
             </span>
             <h1 className="text-2xl font-black mt-2">Hackathon-to-Hiring Pipeline</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-700 font-medium'}`}>
@@ -140,7 +140,7 @@ export default function HackathonPipeline({ darkMode }) {
 
           <div className="text-right">
             <div className="text-2xl font-black text-emerald-400">₹{predictedSalaryLpa} LPA <span className="text-xs text-indigo-300">(${predictedUsd.toLocaleString()}/yr)</span></div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase">Predicted TalentForge Offer Package</div>
+            <div className="text-[10px] text-slate-400 font-bold uppercase">Predicted TalentIQ Offer Package</div>
           </div>
         </div>
 
@@ -215,7 +215,7 @@ export default function HackathonPipeline({ darkMode }) {
           }`} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b pb-4 border-slate-300/30">
               <div>
-                <span className="text-[10px] font-extrabold uppercase text-indigo-400">TalentForge TalentIQ · Official Offer Letter</span>
+                <span className="text-[10px] font-extrabold uppercase text-indigo-400">TalentIQ · Official Offer Letter</span>
                 <h3 className="text-xl font-black">Offer of Employment — {selectedCandidate}</h3>
               </div>
               <button onClick={() => setShowOfferModal(false)}><X className="h-5 w-5" /></button>
@@ -228,11 +228,11 @@ export default function HackathonPipeline({ darkMode }) {
             ) : (
               <div className="space-y-4">
                 <div className="p-6 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs font-mono space-y-3 shadow-md">
-                  <div className="font-extrabold text-sm border-b pb-2">TALENTFORGE TALENTIQ — OFFICIAL OFFER LETTER</div>
+                  <div className="font-extrabold text-sm border-b pb-2">TalentIQ — OFFICIAL OFFER LETTER</div>
                   <p>Date: July 25, 2026</p>
                   <p>Dear <strong>{selectedCandidate}</strong>,</p>
                   <p>
-                    Following your outstanding performance in the Global AI Hackathon (Rank #2, Score 94.8) and your AI Talent Score™ of 94/100, TalentForge is pleased to extend this official conditional offer of employment.
+                    Following your outstanding performance in the Global AI Hackathon (Rank #2, Score 94.8) and your AI Talent Score™ of 94/100, TalentIQ is pleased to extend this official conditional offer of employment.
                   </p>
                   <div className="p-3 rounded bg-slate-100 font-bold space-y-1">
                     <div>Position: Lead GenAI & Distributed Systems Engineer</div>

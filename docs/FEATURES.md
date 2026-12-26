@@ -1,4 +1,4 @@
-# Feature Inventory — TalentForge TalentIQ
+# Feature Inventory — TalentIQ
 
 This inventory clearly distinguishes **what already existed at the Hyperlearning baseline** from **post-baseline hackathon development**.
 

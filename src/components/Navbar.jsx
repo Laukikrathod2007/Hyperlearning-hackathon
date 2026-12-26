@@ -78,11 +78,11 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode }
           <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-black text-white shadow-sm ${
             isApplicant ? 'bg-indigo-600' : 'bg-purple-600'
           }`}>
-            TF
+            IQ
           </div>
           <div className="hidden lg:block">
             <p className={`text-[12px] font-extrabold leading-none ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-              TalentForge TalentIQ
+              TalentIQ
             </p>
             <p className={`text-[10px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
               {isApplicant ? 'Candidate Portal' : 'Recruiter Studio'}

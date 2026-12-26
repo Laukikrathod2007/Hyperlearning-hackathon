@@ -1,6 +1,6 @@
 # Development Log — Hyperlearning Hackathon
 
-This log records the **actual, verifiable engineering history** of the TalentForge TalentIQ project in the Hyperlearning hackathon repository (`https://github.com/Laukikrathod2007/Hyperlearning-hackathon`).
+This log records the **actual, verifiable engineering history** of the TalentIQ project in the Hyperlearning hackathon repository (`https://github.com/Laukikrathod2007/Hyperlearning-hackathon`).
 
 > **Integrity Note:** Existing functionality present prior to the Hyperlearning baseline is explicitly labeled **Baseline**. No historical commits, timestamps, contributors, or test runs are fabricated.
 
@@ -17,7 +17,7 @@ This log records the **actual, verifiable engineering history** of the TalentFor
 - **Commit Hash:** *(pending approval & commit)*
 - **Push Status:** Not yet pushed (awaiting approval)
 - **Scope:**
-  - Rebranded residual legacy names to **TalentForge TalentIQ** and **Global AI Hackathon** across frontend, backend, config, and docs.
+  - Rebranded residual legacy names to **TalentIQ** and **Global AI Hackathon** across frontend, backend, config, and docs.
   - Preserved existing live API-backed modules (`ProfileBuilder`, `CareerGuidance`, `TruGenInterview`), existing mock UI modules, FastAPI backend (19 endpoints), and Supabase SQL schema.
   - Explicitly excluded `backend/.env` (gitignored), `fix_modules/`, `fix_modules.zip`, and unused untracked `src/components/MasterProfileCard.jsx`.
 - **Verification Performed:**

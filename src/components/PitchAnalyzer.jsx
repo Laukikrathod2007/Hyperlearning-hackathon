@@ -41,7 +41,7 @@ const AI_FEEDBACK_BULLETS = [
 
 const SLIDE_SUMMARIES = [
   { num: 'Slide 1-3', title: 'Executive Summary & Problem Validation', summary: 'High-level overview of enterprise AI vetting inefficiencies and high hiring friction.' },
-  { num: 'Slide 4-8', title: 'TalentForge Tech Architecture & Triton Engine', summary: 'Detailed multi-agent swarm diagram, HNSW vector search, and Judge0 compiler integration.' },
+  { num: 'Slide 4-8', title: 'TalentIQ Tech Architecture & Triton Engine', summary: 'Detailed multi-agent swarm diagram, HNSW vector search, and Judge0 compiler integration.' },
   { num: 'Slide 9-14', title: 'Market Opportunity & Unit Economics', summary: 'Financial projections, ROI calculator, and competitive moat analysis against traditional platforms.' },
 ]
 
