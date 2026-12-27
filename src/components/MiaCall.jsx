@@ -31,7 +31,7 @@ export default function MiaCall({ onDismiss }) {
         <X size={21} />
       </button>
       {status === 'ready' ? (
-        <anam-agent agent-id="3e6a1867-f6d1-4513-a7d7-efcc2d99845f"
+        <anam-agent agent-id="bfde8142-9e0d-4b0a-8cb1-811a456770cd"
           api-base-url="https://lab.anam.ai" layout="inline"></anam-agent>
       ) : (
         <p role="status">{status === 'loading' ? 'Loading Mia…' :
