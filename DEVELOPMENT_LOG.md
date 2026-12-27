@@ -41,6 +41,17 @@ This log records the **actual, verifiable engineering history** of the TalentIQ 
 | 2026-12-27 | Wire jobs, applications, code sandbox, and swarm views to API | Laukik Rathod | `feat/full-stack-integration-and-tests` | `6a4abe3` | `npm run build`, `vitest` | Pushed to `hyperlearning` |
 | 2026-12-27 | Add live API status indicator in Navbar and refine landing page CTAs | Laukik Rathod | `feat/full-stack-integration-and-tests` | `12330fb` | `vitest`, `npm run build` | Pushed to `hyperlearning` |
 | 2026-12-27 | Add backend API tests for jobs, applications, and swarm endpoints | Laukik Rathod | `feat/full-stack-integration-and-tests` | `5b23dce` | `pytest` (9/9) | Pushed to `hyperlearning` |
+| 2026-12-27 | Mock health fetch in Navbar tests to remove `act` warnings | Laukik Rathod | `feat/full-stack-integration-and-tests` | `9659f5e` | `vitest` (6/6) | Pushed to `hyperlearning` |
+| 2026-12-27 | Update API reference, features, and development log for 34 endpoints | Laukik Rathod | `feat/full-stack-integration-and-tests` | `2650839` | Docs verified | Pushed to `hyperlearning` |
+| 2026-12-27 | Redesign LandingPage, design tokens, and `⌘K` CommandPalette | Laukik Rathod | `feat/full-stack-integration-and-tests` | `7f46c36` | `vitest`, `npm run build`, live Chrome check | Pushed to `hyperlearning` |
+| 2026-12-27 | Add verification result persistence endpoints and tests | Laukik Rathod | `feat/full-stack-integration-and-tests` | `985ef00` | `pytest` (10/10) | Pushed to `hyperlearning` |
+| 2026-12-27 | Connect core modules via unified `ProfileContext` and `apiUrl` | Laukik Rathod | `feat/full-stack-integration-and-tests` | `3084251` | `pytest`, `vitest`, `npm run build` | Pushed to `hyperlearning` |
+| 2026-12-27 | Make `GROQ_MODEL` configurable via environment variable | Laukik Rathod | `feat/full-stack-integration-and-tests` | `16f48a5` | `py_compile`, `pytest` | Pushed to `hyperlearning` |
+| 2026-12-27 | Add live GitHub forensics, repo metadata, PDF pitch parsing, and dynamic swarm | Laukik Rathod | `feat/full-stack-integration-and-tests` | `7c6e848` | `pytest` (11/11) | Pushed to `hyperlearning` |
+| 2026-12-27 | Export real PDF resume using `jsPDF` with verified scores | Laukik Rathod | `feat/full-stack-integration-and-tests` | `722e25a` | `npm run build` | Pushed to `hyperlearning` |
+| 2026-12-27 | Load live jobs in marketplace and upload decks to pitch analyzer API | Laukik Rathod | `feat/full-stack-integration-and-tests` | `6e5ec80` | `vitest`, `npm run build` | Pushed to `hyperlearning` |
+| 2026-12-27 | Add Sarvam/Deepgram voice service, expanded MCQs, and sandbox/upload guards | Laukik Rathod | `feat/full-stack-integration-and-tests` | `65d098a` | `py_compile`, `pytest` (12/12) | Pushed to `hyperlearning` |
+| 2026-12-27 | Render live pitch reports, lazy-load `jsPDF`, and add mobile bottom nav | Laukik Rathod | `feat/full-stack-integration-and-tests` | `03bd997` | `vitest` (6/6), `npm run build` (0 warnings) | Pushed to `hyperlearning` |
 
 ---
 

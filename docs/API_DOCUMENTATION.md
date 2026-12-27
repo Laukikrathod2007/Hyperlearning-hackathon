@@ -1,6 +1,6 @@
 # API Documentation — Implemented FastAPI Endpoints
 
-This reference documents all **34 REST endpoints actually implemented** in [backend/main.py](../backend/main.py) (19 baseline + 15 added post-baseline).
+This reference documents all **39 REST endpoints actually implemented** in [backend/main.py](../backend/main.py) (19 baseline + 20 added post-baseline).
 
 - **Local Base URL:** `http://127.0.0.1:8000`
 - **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`
@@ -83,6 +83,7 @@ This reference documents all **34 REST endpoints actually implemented** in [back
 | `PATCH` | `/api/recruiter/candidates/{candidate_id}/stage` | `{ "stage": "..." }` | Updates a candidate's Kanban stage in memory. | `RecruiterStudio.jsx` |
 | `GET` | `/api/hackathon/pipeline` | — | Returns leaderboard, PR analytics, and campus heatmap data. | `HackathonPipeline.jsx` |
 | `POST` | `/api/pitch/analyze` | `{ "deck_name", "file_size"? }` | Returns pitch deck scorecard and structured feedback. | `PitchAnalyzer.jsx` |
+| `POST` | `/api/pitch/analyze-file` | Multipart file upload (10 MB cap) | Extracts slide text via `pdfplumber` and scores actual deck content. | `PitchAnalyzer.jsx` |
 
 ## Jobs, Applications & AI Swarm *(Added Post-Baseline)*
 
@@ -91,7 +92,16 @@ This reference documents all **34 REST endpoints actually implemented** in [back
 | `GET` | `/api/jobs` | — | Lists available job roles. | — |
 | `POST` | `/api/jobs/apply` | `{ "job_id", "role_title", "company", "salary", "location", "candidate_name", "email" }` | Creates a new application record with SHA-256 hash. | `MercorExploreView.jsx` |
 | `GET` | `/api/applications` | — | Lists submitted applications and stage timelines. | `ApplicationTracker.jsx` |
-| `POST` | `/api/swarm/deliberate` | Query: `candidate_name` | Returns multi-agent evaluation scores and consensus verdict. | `MultiAgentSwarm.jsx` |
+| `POST` | `/api/swarm/deliberate` | Query: `candidate_name`, `user_id` | Returns dynamic multi-agent scores weighted from recorded verification results. | `MultiAgentSwarm.jsx` |
+
+## Verification Persistence & Voice *(Added Post-Baseline)*
+
+| Method | Path | Request Body / Params | Description | Frontend Caller |
+|---|---|---|---|---|
+| `POST` | `/api/verification/record` | `{ "user_id", "kind", "skill", "score", "passed", "detail"? }` | Persists MCQ, code, or interview verification result on the shared bus. | `ProfileContext.jsx` |
+| `GET` | `/api/verification/results/{user_id}` | Path: `user_id` | Loads persisted verification results for a candidate. | `ProfileContext.jsx` |
+| `GET` | `/api/voice/status` | — | Reports configured voice providers (`sarvam`, `deepgram`, or `browser`). | — |
+| `POST` | `/api/voice/transcribe` | Multipart audio upload (10 MB cap) + `language`, `provider` | Transcribes audio via Sarvam AI / Deepgram or returns browser fallback status. | — |
 
 ---
 
