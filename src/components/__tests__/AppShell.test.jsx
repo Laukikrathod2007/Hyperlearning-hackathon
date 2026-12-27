@@ -1,12 +1,26 @@
 import '@testing-library/jest-dom'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import Navbar from '../Navbar'
 import ErrorBoundary from '../ErrorBoundary'
 import SkillVerification from '../SkillVerification'
 
 describe('Navbar', () => {
-  it('renders career guidance metadata without falling back to profile', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ status: 'healthy', service: 'TalentIQ' }),
+      })
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('renders career guidance metadata without falling back to profile', async () => {
     render(
       <Navbar
         activeView="career"
@@ -18,9 +32,10 @@ describe('Navbar', () => {
     expect(screen.getByText('AI Career Guidance')).toBeInTheDocument()
     expect(screen.getByText('Applicant')).toBeInTheDocument()
     expect(screen.getByText('TalentIQ')).toBeInTheDocument()
+    expect(await screen.findByText('API Live')).toBeInTheDocument()
   })
 
-  it('renders skill verification metadata', () => {
+  it('renders skill verification metadata', async () => {
     render(
       <Navbar
         activeView="skills"
@@ -30,9 +45,10 @@ describe('Navbar', () => {
       />
     )
     expect(screen.getByText('Skill Verification')).toBeInTheDocument()
+    expect(await screen.findByText('API Live')).toBeInTheDocument()
   })
 
-  it('calls setActiveView when Home is clicked', () => {
+  it('calls setActiveView when Home is clicked', async () => {
     const setActiveView = vi.fn()
     render(
       <Navbar
@@ -42,6 +58,7 @@ describe('Navbar', () => {
         darkMode={false}
       />
     )
+    expect(await screen.findByText('API Live')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Home'))
     expect(setActiveView).toHaveBeenCalledWith('landing')
   })
