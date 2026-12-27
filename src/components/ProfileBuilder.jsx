@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { jsPDF } from 'jspdf'
 import { apiUrl } from '../lib/api'
 import { useProfile } from '../context/ProfileContext'
 import {
@@ -652,8 +653,38 @@ export default function ProfileBuilder({ onEnter }) {
               <button onClick={()=>onEnter?.('trugen')} className="flex-1 min-w-[200px] rounded-xl bg-slate-700 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all">
                 Proceed to Interview →
               </button>
-              <button onClick={()=>window.print()} className="flex-1 min-w-[200px] rounded-xl border-2 border-slate-300 bg-white py-4 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">
-                Download Resume
+              <button onClick={() => {
+                const doc = new jsPDF()
+                doc.setFontSize(20)
+                doc.text(nameVal || 'Candidate Resume', 20, 22)
+                doc.setFontSize(11)
+                doc.setTextColor(80)
+                doc.text([roleVal, emailVal, locationVal].filter(Boolean).join(' · '), 20, 30)
+                let y = 42
+                if (summaryVal) {
+                  doc.setFontSize(12); doc.setTextColor(15); doc.text('Summary', 20, y); y += 6
+                  doc.setFontSize(10); doc.setTextColor(60)
+                  const lines = doc.splitTextToSize(summaryVal, 170)
+                  doc.text(lines, 20, y); y += lines.length * 5 + 6
+                }
+                if (skills.length > 0) {
+                  doc.setFontSize(12); doc.setTextColor(15); doc.text('Skills', 20, y); y += 6
+                  doc.setFontSize(10); doc.setTextColor(60)
+                  const skillText = skills.map(s => (typeof s === 'string' ? s : s.name)).filter(Boolean).join(', ')
+                  const sLines = doc.splitTextToSize(skillText, 170)
+                  doc.text(sLines, 20, y); y += sLines.length * 5 + 6
+                }
+                if (verifications.length > 0) {
+                  doc.setFontSize(12); doc.setTextColor(15); doc.text('Verified Assessments', 20, y); y += 6
+                  doc.setFontSize(10); doc.setTextColor(60)
+                  verifications.slice(0, 8).forEach(v => {
+                    doc.text(`• ${v.skill} (${v.kind}): ${v.score}% — ${v.detail || (v.passed ? 'Passed' : 'Recorded')}`, 22, y)
+                    y += 5
+                  })
+                }
+                doc.save(`${(nameVal || 'talentiq-resume').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`)
+              }} className="flex-1 min-w-[200px] rounded-xl border-2 border-slate-300 bg-white py-4 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">
+                Download Resume PDF
               </button>
             </div>
           </div>
