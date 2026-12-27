@@ -1,10 +1,11 @@
 # API Documentation — Implemented FastAPI Endpoints
 
-This reference documents all **19 REST endpoints actually implemented** in [backend/main.py](file:///C:/Users/LAUKIK/Desktop/Personal_Project/Data_Axle/backend/main.py) at the Hyperlearning baseline.
+This reference documents all **34 REST endpoints actually implemented** in [backend/main.py](../backend/main.py) (19 baseline + 15 added post-baseline).
 
 - **Local Base URL:** `http://127.0.0.1:8000`
 - **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`
 - **Vite Dev Proxy:** Requests from the frontend to `/api/*` are proxied to `http://127.0.0.1:8000`.
+- **Production Base URL:** Controlled by `VITE_API_BASE_URL` via `src/lib/api.js`.
 
 ---
 
@@ -12,7 +13,7 @@ This reference documents all **19 REST endpoints actually implemented** in [back
 
 | Method | Path | Tag | Description |
 |---|---|---|---|
-| `GET` | `/api/health` | System | Returns service status, version, and boolean flags showing whether Supabase, Groq, and Gemini keys are configured. |
+| `GET` | `/api/health` | System | Returns service status, version, and boolean flags showing whether Supabase, Groq, and Gemini keys are configured. Caller: `Navbar.jsx`. |
 
 ## Profile Engine & Identity Resolution (V1)
 
@@ -62,8 +63,38 @@ This reference documents all **19 REST endpoints actually implemented** in [back
 | `POST` | `/api/trugen/evaluate` | `{ "interview_id", "candidate_id", "transcript": [...], "behavioral_signals": {...}, ... }` | Runs independent evaluator scoring over transcript & behavioral metrics and persists result. | `TruGenInterview.jsx` |
 | `GET` | `/api/trugen/interviews/{interview_id}` | Path: `interview_id` | Retrieves a stored interview session record. | — |
 
+## Skill Verification & Sandbox *(Added Post-Baseline)*
+
+| Method | Path | Request Body / Params | Description | Frontend Caller |
+|---|---|---|---|---|
+| `GET` | `/api/verification/mcq/{skill}` | Path: `skill` (`python`, `react`, `system-design`) | Returns deterministic MCQ bank for the selected skill. | `SkillVerification.jsx` |
+| `POST` | `/api/verification/mcq/grade` | `{ "skill", "answers": { ... } }` | Grades MCQ answers deterministically with explanations. | `SkillVerification.jsx` |
+| `GET` | `/api/skill/github/{username}` | Path: `username` | Pulls GitHub profile/repo stats and computes originality ratio. | `SkillVerification.jsx` |
+| `POST` | `/api/skill/analyze-project` | `{ "repo_url", "description"? }` | Validates GitHub repo URL and returns architecture score & SHA-256 fingerprint. | `SkillVerification.jsx` |
+| `POST` | `/api/skill/execute` | `{ "language", "code" }` | Executes Python 3 code in a 4s timeout subprocess (static check for other languages). | `SkillVerification.jsx`, `CodilitySandboxView.jsx` |
+| `POST` | `/api/skill/analyze-code` | `{ "language", "code" }` | Estimates LOC, complexity, and structure score. | `SkillVerification.jsx`, `CodilitySandboxView.jsx` |
+
+## FraudGuard, Recruiter, Hackathon & Pitch *(Added Post-Baseline)*
+
+| Method | Path | Request Body / Params | Description | Frontend Caller |
+|---|---|---|---|---|
+| `GET` | `/api/fraud/analyze/{username}` | Path: `username` | Returns commit timeline, Merkle root, and integrity checks. | `FraudGuard.jsx` |
+| `GET` | `/api/recruiter/candidates` | — | Lists recruiter candidates with match scores and Kanban stages. | `RecruiterStudio.jsx` |
+| `PATCH` | `/api/recruiter/candidates/{candidate_id}/stage` | `{ "stage": "..." }` | Updates a candidate's Kanban stage in memory. | `RecruiterStudio.jsx` |
+| `GET` | `/api/hackathon/pipeline` | — | Returns leaderboard, PR analytics, and campus heatmap data. | `HackathonPipeline.jsx` |
+| `POST` | `/api/pitch/analyze` | `{ "deck_name", "file_size"? }` | Returns pitch deck scorecard and structured feedback. | `PitchAnalyzer.jsx` |
+
+## Jobs, Applications & AI Swarm *(Added Post-Baseline)*
+
+| Method | Path | Request Body / Params | Description | Frontend Caller |
+|---|---|---|---|---|
+| `GET` | `/api/jobs` | — | Lists available job roles. | — |
+| `POST` | `/api/jobs/apply` | `{ "job_id", "role_title", "company", "salary", "location", "candidate_name", "email" }` | Creates a new application record with SHA-256 hash. | `MercorExploreView.jsx` |
+| `GET` | `/api/applications` | — | Lists submitted applications and stage timelines. | `ApplicationTracker.jsx` |
+| `POST` | `/api/swarm/deliberate` | Query: `candidate_name` | Returns multi-agent evaluation scores and consensus verdict. | `MultiAgentSwarm.jsx` |
+
 ---
 
-## Known Configuration Notes (Baseline)
-- `backend/main.py` currently uses `allow_origins=["*"]` with `allow_credentials=True`. Post-baseline task: restrict via `ALLOWED_ORIGINS` env var.
-- `GITHUB_REDIRECT` is currently hardcoded to `http://localhost:5173/auth/github/callback`. Post-baseline task: read from env var.
+## Configuration Notes
+- `ALLOWED_ORIGINS` and `GITHUB_REDIRECT` are now environment-driven in `backend/main.py` and documented in `backend/.env.example`.
+- Before public internet exposure, replace the local subprocess runner in `/api/skill/execute` with an isolated sandbox (e.g., Judge0 or locked-down container).
