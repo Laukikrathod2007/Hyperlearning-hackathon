@@ -10,7 +10,7 @@ import hashlib
 from typing import Optional
 from pathlib import Path
 
-from fastapi import FastAPI, UploadFile, File, Form, Body as BodyField
+from fastapi import FastAPI, UploadFile, File, Form, Body as BodyField, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
@@ -67,8 +67,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # ═══════════════════════════════════════════════════════════════
@@ -479,7 +479,7 @@ async def api_pitch_analyze_file(file: UploadFile = File(...)):
     content = await file.read()
     max_bytes = 10 * 1024 * 1024  # 10 MB upload cap
     if len(content) > max_bytes:
-        return {"error": "File exceeds 10 MB upload limit.", "overall_score": 0, "scorecard": [], "feedback": []}
+        raise HTTPException(status_code=413, detail="File exceeds 10 MB upload limit.")
     extracted = ""
     if (file.filename or "").lower().endswith(".pdf"):
         try:
@@ -554,7 +554,7 @@ async def api_voice_transcribe(
 ):
     content = await file.read()
     if len(content) > 10 * 1024 * 1024:
-        return {"success": False, "error": "Audio file exceeds 10 MB limit."}
+        raise HTTPException(status_code=413, detail="Audio file exceeds 10 MB limit.")
     return transcribe_audio(
         content,
         filename=file.filename or "audio.wav",
@@ -575,7 +575,7 @@ async def health():
         "version": "2.0.0",
         "supabase_configured": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_ANON_KEY")),
         "groq_configured": bool(os.getenv("GROQ_API_KEY")),
-        "groq_model": os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
+        "groq_model": os.getenv("GROQ_MODEL", "").strip() or "llama-3.1-8b-instant",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
         "voice": get_voice_status(),
         "local_code_exec_enabled": os.getenv("ALLOW_LOCAL_CODE_EXEC", "true").lower() in ("1", "true", "yes"),

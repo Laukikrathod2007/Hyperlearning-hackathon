@@ -262,3 +262,24 @@ def test_voice_status_and_expanded_mcq_banks():
     assert py_bank["count"] >= 5
     assert re_bank["count"] >= 5
     assert sd_bank["count"] >= 4
+
+
+def test_sandbox_safety_and_honest_fallback(monkeypatch):
+    bad_lang = client.post("/api/skill/execute", json={"language": "javascript", "code": "console.log(1)"})
+    assert bad_lang.status_code == 422
+
+    monkeypatch.setenv("ALLOW_LOCAL_CODE_EXEC", "false")
+    disabled = client.post("/api/skill/execute", json={"language": "python3", "code": "print(1)"})
+    assert disabled.status_code == 503
+
+    monkeypatch.setenv("ALLOW_LOCAL_CODE_EXEC", "true")
+    huge = b"x" * (10 * 1024 * 1024 + 10)
+    oversized = client.post("/api/pitch/analyze-file", files={"file": ("huge.txt", huge, "text/plain")})
+    assert oversized.status_code == 413
+
+    from services import trugen_service
+    monkeypatch.setattr(trugen_service, "_try_groq_call", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("down")))
+    report = trugen_service.evaluate_interview([], {}, "Engineer", "Test")
+    assert report["status"] == "pending_evaluation"
+    assert report["overall_score"] is None
+    assert report["hiring_recommendation"] == "pending"

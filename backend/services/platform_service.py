@@ -12,7 +12,11 @@ from typing import Any
 
 import httpx
 
+import os
+from fastapi import HTTPException
 from services.github_service import get_profile_data as fetch_github_profile
+
+_APP_SEQ = 1000
 
 MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
     "python": [
@@ -198,7 +202,7 @@ def get_mcq_bank(skill: str) -> dict[str, Any]:
     }
 
 
-def grade_mcq_submission(skill: str, answers: dict[str, int]) -> dict[str, Any]:
+def grade_mcq_submission(skill: str, answers: dict[str, int], user_id: str | None = None) -> dict[str, Any]:
     bank = get_mcq_bank(skill)
     questions = bank["questions"]
     correct = 0
@@ -210,6 +214,15 @@ def grade_mcq_submission(skill: str, answers: dict[str, int]) -> dict[str, Any]:
             correct += 1
         results.append({"id": q["id"], "correct": is_correct, "expected": q["answer_index"], "explanation": q["explanation"]})
     score_pct = round((correct / len(questions)) * 100, 1) if questions else 0.0
+    if user_id:
+        record_verification_result(
+            user_id=user_id,
+            kind="mcq",
+            skill=bank["skill"],
+            score=score_pct,
+            passed=score_pct >= 60.0,
+            detail=f"{correct}/{len(questions)} correct (server-graded)",
+        )
     return {"skill": bank["skill"], "correct": correct, "total": len(questions), "score_pct": score_pct, "results": results}
 
 
@@ -277,46 +290,42 @@ def analyze_project_repo(repo_url: str, description: str = "") -> dict[str, Any]
 
 
 def execute_sandbox_code(language: str, code: str) -> dict[str, Any]:
-    import os
     lang = (language or "python").strip().lower()
-    if lang in ("python", "python3", "py"):
-        allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "true").lower() in ("1", "true", "yes")
-        if not allow_local:
-            return {
-                "language": "python3",
-                "exit_code": 0,
-                "stdout": "[sandbox] Local subprocess execution disabled (set ALLOW_LOCAL_CODE_EXEC=true or configure JUDGE0_API_KEY).",
-                "stderr": "",
-                "passed": False,
-            }
-        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tmp:
-            tmp.write(code)
-            tmp_path = Path(tmp.name)
-        try:
-            proc = subprocess.run(
-                [sys.executable, str(tmp_path)],
-                capture_output=True,
-                text=True,
-                timeout=4,
-            )
-            return {
-                "language": "python3",
-                "exit_code": proc.returncode,
-                "stdout": proc.stdout[:4000],
-                "stderr": proc.stderr[:2000],
-                "passed": proc.returncode == 0,
-            }
-        except subprocess.TimeoutExpired:
-            return {"language": "python3", "exit_code": 124, "stdout": "", "stderr": "Execution timed out (4s limit).", "passed": False}
-        finally:
-            tmp_path.unlink(missing_ok=True)
-    return {
-        "language": lang,
-        "exit_code": 0,
-        "stdout": f"[{lang}] Syntax & static check complete (local runner supports live execution for python3).",
-        "stderr": "",
-        "passed": True,
-    }
+    if lang not in ("python", "python3", "py"):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported language '{lang}'. Only python3 is supported by the local runner.",
+        )
+
+    is_prod = os.getenv("APP_ENV", "development").strip().lower() == "production"
+    allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "false" if is_prod else "true").strip().lower() in ("1", "true", "yes")
+    if is_prod or not allow_local:
+        raise HTTPException(
+            status_code=503,
+            detail="Code execution runner is unavailable until an isolated sandbox (e.g. Judge0) is configured.",
+        )
+
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tmp:
+        tmp.write(code)
+        tmp_path = Path(tmp.name)
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(tmp_path)],
+            capture_output=True,
+            text=True,
+            timeout=4,
+        )
+        return {
+            "language": "python3",
+            "exit_code": proc.returncode,
+            "stdout": proc.stdout[:4000],
+            "stderr": proc.stderr[:2000],
+            "passed": proc.returncode == 0,
+        }
+    except subprocess.TimeoutExpired:
+        return {"language": "python3", "exit_code": 124, "stdout": "", "stderr": "Execution timed out (4s limit).", "passed": False}
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def analyze_code_quality(language: str, code: str) -> dict[str, Any]:
@@ -529,7 +538,9 @@ def list_jobs() -> list[dict[str, Any]]:
 
 
 def apply_for_job(job_id: str, role_title: str, company: str, salary: str, location: str, candidate_name: str, email: str) -> dict[str, Any]:
-    app_id = f"APP-2026-{1000 + len(_APPLICATIONS) + 1}"
+    global _APP_SEQ
+    _APP_SEQ += 1
+    app_id = f"APP-2026-{_APP_SEQ}"
     digest = hashlib.sha256(f"{app_id}:{email}:{role_title}".encode("utf-8")).hexdigest()
     record = {
         "id": app_id,

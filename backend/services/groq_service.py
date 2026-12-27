@@ -13,7 +13,7 @@ GROQ_KEYS = [
 ]
 GROQ_KEYS = [k for k in GROQ_KEYS if k]
 
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "llama-3.1-8b-instant"
 
 FUSION_SYS_PROMPT = """You are the TalentIQ Identity Resolution Engine.
 Your branded capability is fusing multi-source heterogeneous candidate data (Resume text, LinkedIn PDF export, GitHub API JSON, Certificates, Hackathons, Community profiles, or Chat Q&A) into ONE Master Talent Identity.
