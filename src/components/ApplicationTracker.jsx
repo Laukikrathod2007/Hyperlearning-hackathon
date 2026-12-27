@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
+import { ACTIVE_UID } from '../context/ProfileContext'
 import {
   CheckCircle2, Clock, FileText, Copy, Check,
   Building2, MapPin, Calendar, ChevronRight, ArrowRight
@@ -72,20 +73,21 @@ const STATUS_COLORS = {
 }
 
 export default function ApplicationTracker({ darkMode }) {
-  const [apps, setApps]             = useState(APPS)
-  const [selectedId, setSelectedId] = useState('APP-2026-8941')
+  const [apps, setApps]             = useState([])
+  const [selectedId, setSelectedId] = useState(null)
   const [copied, setCopied]         = useState(false)
+  const [loadError, setLoadError]   = useState(false)
 
   useEffect(() => {
-    fetch(apiUrl('/api/applications'))
-      .then(r => (r.ok ? r.json() : null))
+    fetch(apiUrl(`/api/applications?user_id=${encodeURIComponent(ACTIVE_UID)}`))
+      .then(r => { if (!r.ok) throw new Error('Applications unavailable'); return r.json() })
       .then(data => {
-        if (Array.isArray(data?.applications) && data.applications.length > 0) {
+        if (Array.isArray(data?.applications)) {
           setApps(data.applications)
-          setSelectedId(data.applications[0].id)
+          setSelectedId(data.applications[0]?.id || null)
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
   }, [])
 
   const app = apps.find(a => a.id === selectedId) || apps[0]
@@ -95,6 +97,8 @@ export default function ApplicationTracker({ darkMode }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
+
+  if (!app) return <div className="view-enter rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">{loadError ? 'Applications could not be loaded. Please retry.' : 'No applications yet. Apply to a role to track it here.'}</div>
 
   const completedCount = app.stages.filter(s => s.status === 'done').length
   const pct = Math.round((completedCount / app.stages.length) * 100)
@@ -107,7 +111,7 @@ export default function ApplicationTracker({ darkMode }) {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="badge-indigo"><FileText className="h-3 w-3" /> Application Tracker</span>
-            <span className="badge-emerald">3 active</span>
+            <span className="badge-emerald">{apps.length} active</span>
           </div>
           <h1 className="text-xl font-black text-slate-900">My Applications</h1>
           <p className="text-[13px] text-slate-500 font-medium">Track your pipeline stage, evaluation scores, and offer status in real time.</p>

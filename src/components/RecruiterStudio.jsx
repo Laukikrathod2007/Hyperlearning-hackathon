@@ -58,6 +58,7 @@ export default function RecruiterStudio({ darkMode }) {
   const [searchQuery, setSearchQuery] = useState('Seeking Senior GenAI Engineer with Python, FastAPI, CUDA & distributed LLM experience')
   const [isSearching, setIsSearching] = useState(false)
   const [candidateList, setCandidateList] = useState(CANDIDATES)
+  const [stageError, setStageError] = useState('')
 
   useEffect(() => {
     fetch(apiUrl('/api/recruiter/candidates'))
@@ -118,17 +119,22 @@ export default function RecruiterStudio({ darkMode }) {
     }
   }
 
-  const moveCandidateColumn = (candId, nextCol) => {
-    setCandidateList(prev => prev.map(c => c.id === candId ? { ...c, column: nextCol } : c))
-    fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage`), {
+  const moveCandidateColumn = async (candId, nextCol) => {
+    setStageError('')
+    try {
+      const response = await fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ stage: nextCol }),
-    }).catch(() => {})
+      })
+      if (!response.ok) throw new Error('Stage update failed')
+      setCandidateList(prev => prev.map(c => c.id === candId ? { ...c, column: nextCol } : c))
+    } catch { setStageError('Stage update failed. Please retry.') }
   }
 
   return (
     <div className="view-enter space-y-6">
+      {stageError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{stageError}</p>}
       {/* ── NATURAL LANGUAGE SEARCH BAR & VECTOR BUTTON (Checklist Req) ── */}
       <div className={`p-6 rounded-2xl border transition-all ${
         G ? 'bg-[#0f172a] text-white border-white/10 shadow-xl' : 'bg-white text-slate-900 border-slate-200 shadow-md'

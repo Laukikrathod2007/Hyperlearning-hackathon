@@ -3,7 +3,18 @@ import { apiUrl } from '../lib/api'
 
 const ProfileContext = createContext(null)
 const STORAGE_KEY = 'talentiq_master_profile_v1'
-export const ACTIVE_UID = 'demo-user-01'
+function getLocalUserId() {
+  try {
+    const stored = window.localStorage.getItem('talentiq_local_user_id')
+    if (stored) return stored
+    const id = window.crypto.randomUUID()
+    window.localStorage.setItem('talentiq_local_user_id', id)
+    return id
+  } catch {
+    return 'local-demo-user'
+  }
+}
+export const ACTIVE_UID = getLocalUserId()
 
 function loadStored() {
   try {
@@ -56,21 +67,18 @@ export function ProfileProvider({ children }) {
   }, [])
 
   const recordVerification = useCallback(async ({ kind, skill, score, passed, detail = '' }) => {
-    const localEntry = { kind, skill, score, passed, detail, recorded_at: new Date().toISOString() }
-    setVerifications(prev => [localEntry, ...prev.filter(r => !(r.kind === kind && r.skill === skill))])
     try {
       const r = await fetch(apiUrl('/api/verification/record'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_id: ACTIVE_UID, kind, skill, score, passed, detail }),
       })
-      if (r.ok) {
-        const data = await r.json()
-        if (Array.isArray(data?.records)) setVerifications(data.records)
-        notify(`Saved ${skill} ${kind.toUpperCase()} result to profile`)
-      }
+      if (!r.ok) throw new Error('Verification could not be saved')
+      const data = await r.json()
+      if (Array.isArray(data?.records)) setVerifications(data.records)
+      notify(`Saved ${skill} ${kind.toUpperCase()} result to profile`)
     } catch {
-      notify(`Saved ${skill} ${kind.toUpperCase()} result locally`, 'info')
+      notify(`Could not save ${skill} result. Please retry.`, 'error')
     }
   }, [notify])
 

@@ -49,6 +49,7 @@ const VIEWS = {
 const RECRUITER_VIEWS = new Set(['recruiter', 'trugen', 'pitch', 'fraud', 'hackathon', 'swarm'])
 
 function readHashView() {
+  if (window.location.pathname === '/auth/github/callback' && new URLSearchParams(window.location.search).has('code')) return 'profile'
   const raw = (window.location.hash || '').replace(/^#\/?/, '')
   if (raw === 'landing' || !raw) return 'landing'
   return VIEWS[raw] ? raw : 'landing'

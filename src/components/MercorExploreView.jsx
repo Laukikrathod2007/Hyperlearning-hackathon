@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
+import { ACTIVE_UID, useProfile } from '../context/ProfileContext'
 import {
   Search, ArrowRight, CheckCircle2, X, Briefcase, FileText,
   MapPin, Clock, ChevronRight, Upload, RefreshCw, Filter
@@ -102,18 +103,19 @@ const ROLES = [
 ]
 
 export default function MercorExploreView({ darkMode, onEnter }) {
-  const [roles, setRoles]       = useState(ROLES)
+  const { activeCandidate } = useProfile()
+  const [roles, setRoles]       = useState([])
   const [category, setCategory] = useState('All')
   const [query, setQuery]       = useState('')
-  const [active, setActive]     = useState(ROLES[0])
+  const [active, setActive]     = useState(null)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     fetch(apiUrl('/api/jobs'))
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
-          const mapped = data.jobs.map((j, i) => ({
-            ...ROLES[i % ROLES.length],
+          const mapped = data.jobs.map(j => ({
             id: j.id,
             title: j.title,
             company: j.company,
@@ -122,32 +124,42 @@ export default function MercorExploreView({ darkMode, onEnter }) {
             mode: j.mode,
             category: j.category || 'Software',
             tags: j.skills || [],
+            desc: '',
+            steps: [],
+            exp: '',
           }))
           setRoles(mapped)
           setActive(mapped[0])
+        } else {
+          setLoadError('No jobs are available right now.')
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadError('Jobs are unavailable. Please try again later.'))
   }, [])
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [applied, setApplied]   = useState({})
   const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   // Apply form
-  const [name,  setName]   = useState('Rohan Sharma')
-  const [email, setEmail]  = useState('rohan.sharma@gmail.com')
-  const [phone, setPhone]  = useState('+91 98765 43210')
+  const [name,  setName]   = useState(activeCandidate.name || '')
+  const [email, setEmail]  = useState('')
+  const [phone, setPhone]  = useState('')
   const [yoe,   setYoe]    = useState('4')
   const [resumeFile, setResumeFile] = useState(null)
   const fileRef = useRef(null)
 
   const filtered = useMemo(() =>
-    roles.filter(r => {
+    roles.map(role => {
+      const skills = new Set(activeCandidate.skills.map(skill => skill.toLowerCase().trim()))
+      const matched = role.tags.filter(skill => skills.has(skill.toLowerCase().trim()))
+      return { ...role, matched, matchPercent: skills.size && role.tags.length ? Math.round(100 * matched.length / role.tags.length) : null }
+    }).filter(r => {
       const matchCat = category === 'All' || r.category === category
       const matchQ   = !query || [r.title, r.company, r.desc].some(f => f.toLowerCase().includes(query.toLowerCase()))
       return matchCat && matchQ
-    }), [roles, category, query])
+    }).sort((a, b) => (b.matchPercent ?? -1) - (a.matchPercent ?? -1)), [roles, category, query, activeCandidate.skills])
 
   const openApply = (role) => {
     setActive(role)
@@ -158,8 +170,9 @@ export default function MercorExploreView({ darkMode, onEnter }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
+    setSubmitError('')
     try {
-      await fetch(apiUrl('/api/jobs/apply'), {
+      const response = await fetch(apiUrl('/api/jobs/apply'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -170,14 +183,16 @@ export default function MercorExploreView({ darkMode, onEnter }) {
           location: active.location,
           candidate_name: name,
           email,
+          user_id: ACTIVE_UID,
         }),
       })
-    } catch {
-      // fallback to local confirmation
-    } finally {
-      setSubmitting(false)
+      if (!response.ok || !(await response.json()).success) throw new Error('Application could not be saved')
       setSubmitted(true)
       setApplied(p => ({ ...p, [active.id]: true }))
+    } catch {
+      setSubmitError('Application could not be saved. Please retry.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -242,7 +257,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
         <div className="lg:col-span-7 space-y-3">
           {filtered.length === 0 && (
             <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-              <p className="text-sm text-slate-500 font-medium">No roles match your search. Try different keywords.</p>
+              <p className="text-sm text-slate-500 font-medium">{loadError || 'No roles match your search.'}</p>
             </div>
           )}
           {filtered.map(role => {
@@ -271,6 +286,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
                     <p className="mt-1 text-[12px] text-slate-500 font-medium line-clamp-2">{role.desc}</p>
 
                     <div className="mt-3 flex flex-wrap gap-1.5">
+                      {role.matchPercent !== null && <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">{role.matchPercent}% skills matched</span>}
                       {role.tags.map(t => (
                         <span key={t} className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{t}</span>
                       ))}
@@ -399,7 +415,6 @@ export default function MercorExploreView({ darkMode, onEnter }) {
                   <h4 className="text-xl font-black text-slate-900">Application Submitted!</h4>
                   <p className="text-[13px] text-slate-600 font-medium max-w-xs mx-auto">
                     Your application for <strong>{active.title}</strong> is now in the TalentIQ pipeline.
-                    {resumeFile && ` Resume "${resumeFile.name}" has been uploaded.`}
                   </p>
                   <div className="flex gap-3 pt-2 max-w-xs mx-auto">
                     <button
@@ -415,6 +430,7 @@ export default function MercorExploreView({ darkMode, onEnter }) {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {submitError && <p role="alert" className="text-sm text-red-600">{submitError}</p>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-[12px] font-bold text-slate-600 mb-1">Full Name *</label>

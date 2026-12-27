@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { apiUrl } from '../lib/api'
 import { useProfile } from '../context/ProfileContext'
+import { ACTIVE_UID } from '../context/ProfileContext'
+import { apiUrl } from '../lib/api'
 import {
   CheckCircle2, AlertCircle, Loader2, Camera, Mic, Wifi,
   Monitor, Shield, Clock, Video, ArrowRight, LogOut,
@@ -13,7 +14,8 @@ import {
 // ─────────────────────────────────────────────────────────────
 const AGENT_ID  = 'c73935c0-db64-4956-99d5-573d22054f95'
 const EMBED_URL = `https://app.trugen.ai/agent/${AGENT_ID}`
-const API_BASE  = apiUrl('/api/trugen')
+const TRUGEN_ORIGIN = new URL(EMBED_URL).origin
+const API_BASE = apiUrl('/api/trugen')
 
 const CHECK_ITEMS = [
   { id: 'camera',   label: 'Camera Check',         icon: Camera  },
@@ -41,25 +43,26 @@ const RULES = [
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────
 export default function TruGenInterview({ onEnter, candidateName: propName, jobRole: propRole }) {
-  const { activeCandidate, recordVerification } = useProfile()
+  const { activeCandidate } = useProfile()
   const candidateName = propName || activeCandidate.name || 'Demo Candidate'
   const jobRole       = propRole || activeCandidate.role || 'Senior Full-Stack Engineer'
-  const candidateSkills = activeCandidate.skills || []
-  const candidateGithub = activeCandidate.githubUsername || ''
 
   const [phase, setPhase]         = useState('precheck') // 'precheck'|'interview'|'done'
   const [checks, setChecks]       = useState({})
   const [allPassed, setAllPassed] = useState(false)
   const [elapsed, setElapsed]     = useState(0)
-  const [saving, setSaving]       = useState(false)
-  const [saveError, setSaveError] = useState(null)
+  const [completed, setCompleted] = useState(false)
+  const [turns, setTurns] = useState([])
+  const [answer, setAnswer] = useState('')
   const [interviewId, setInterviewId] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [interviewError, setInterviewError] = useState('')
+  const [report, setReport] = useState(null)
 
   // Integrity
   const [tabWarning, setTabWarning]     = useState(false)
   const [focusLost, setFocusLost]       = useState(false)
   const [tabSwitches, setTabSwitches]   = useState(0)
-  const [integrityLog, setIntegrityLog] = useState([])
 
   const iframeRef    = useRef(null)
   const timerRef     = useRef(null)
@@ -123,36 +126,6 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
     } catch {}
   }, [])
 
-  // Block Escape from exiting fullscreen during interview
-  useEffect(() => {
-    if (phase !== 'interview') return
-    const handler = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        // Re-enter fullscreen after a tiny delay (browser needs it)
-        setTimeout(enterFullscreen, 80)
-      }
-    }
-    document.addEventListener('keydown', handler, true)
-    return () => document.removeEventListener('keydown', handler, true)
-  }, [phase, enterFullscreen])
-
-  // Re-enter fullscreen if user exits it
-  useEffect(() => {
-    if (phase !== 'interview') return
-    const handler = () => {
-      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement)
-      if (!isFs) setTimeout(enterFullscreen, 200)
-    }
-    document.addEventListener('fullscreenchange', handler)
-    document.addEventListener('webkitfullscreenchange', handler)
-    return () => {
-      document.removeEventListener('fullscreenchange', handler)
-      document.removeEventListener('webkitfullscreenchange', handler)
-    }
-  }, [phase, enterFullscreen])
-
   // ── Integrity monitoring ───────────────────────────────────
   useEffect(() => {
     if (phase !== 'interview') return
@@ -162,13 +135,11 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
         tabCountRef.current += 1
         setTabSwitches(tabCountRef.current)
         setTabWarning(true)
-        setIntegrityLog(l => [...l, { type: 'tab_switch', t: elapsedRef.current, count: tabCountRef.current }])
         setTimeout(() => setTabWarning(false), 4000)
       }
     }
     const onBlur = () => {
       setFocusLost(true)
-      setIntegrityLog(l => [...l, { type: 'focus_lost', t: elapsedRef.current }])
       setTimeout(() => setFocusLost(false), 3000)
     }
     const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = 'Your interview is in progress. Are you sure you want to leave?' }
@@ -186,72 +157,83 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
   // ── postMessage listener for TruGen completion ────────────
   useEffect(() => {
     const handler = (e) => {
-      if (!e.data) return
+      if (e.origin !== TRUGEN_ORIGIN || e.source !== iframeRef.current?.contentWindow || !e.data) return
       const d = typeof e.data === 'string' ? safeJSON(e.data) : e.data
       if (d?.type === 'trugen:complete' || d?.event === 'interview_complete' || d?.status === 'complete') {
-        handleDone()
+        setCompleted(true)
+        exitFullscreen()
+        setPhase('done')
       }
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
-  }, [])
+  }, [exitFullscreen])
 
   // ── Actions ────────────────────────────────────────────────
-  const startInterview = async () => {
-    try {
-      const r = await fetch(`${API_BASE}/start`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          candidate_name: candidateName,
-          job_role: jobRole,
-          github_username: candidateGithub || null,
-          skills: candidateSkills,
-        }),
-      })
-      if (r.ok) { const d = await r.json(); setInterviewId(d.interview_id || null) }
-    } catch {}
+  const startInterview = () => {
+    setCompleted(false)
     setPhase('interview')
     // Small delay so React renders the interview phase first, then go fullscreen
     setTimeout(enterFullscreen, 300)
   }
 
-  const handleDone = useCallback(async () => {
-    exitFullscreen()
-    setSaving(true); setSaveError(null)
+  const startTextInterview = async () => {
+    setBusy(true)
+    setInterviewError('')
     try {
-      let reportScore = null
-      if (interviewId) {
-        const res = await fetch(`${API_BASE}/evaluate`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            interview_id: interviewId, candidate_name: candidateName, job_role: jobRole,
-            transcript: [],
-            behavioral_signals: {
-              session_duration_s: elapsedRef.current,
-              tab_switches: tabCountRef.current,
-              integrity_log: integrityLog,
-              privacy_note: 'Client-side proxies only. Raw video never uploaded or stored.',
-            },
-          }),
-        })
-        if (res.ok) {
-          const d = await res.json()
-          reportScore = d?.report?.overall_score ?? null
-        }
-      }
-      recordVerification({
-        kind: 'interview',
-        skill: jobRole,
-        score: typeof reportScore === 'number' ? reportScore : 80,
-        passed: true,
-        detail: `${Math.round(elapsedRef.current)}s session · ${tabCountRef.current} tab switch(es)`,
+      const response = await fetch(`${API_BASE}/start`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ candidate_name: candidateName, job_role: jobRole, candidate_id: ACTIVE_UID }),
       })
-    } catch { setSaveError('Report save failed — your responses are still recorded by TruGen.') }
-    finally { setSaving(false) }
-    setPhase('done')
-  }, [interviewId, candidateName, jobRole, integrityLog, recordVerification])
+      if (!response.ok) throw new Error('Interview could not start')
+      const data = await response.json()
+      setInterviewId(data.interview_id)
+      setTurns([{ role: 'ai', text: data.opening_message }])
+      setPhase('internal')
+    } catch (error) { setInterviewError(error.message) }
+    finally { setBusy(false) }
+  }
 
-  const exitInterview = () => handleDone()
+  const sendAnswer = async () => {
+    const message = answer.trim()
+    if (!message || busy) return
+    setBusy(true)
+    setInterviewError('')
+    try {
+      const response = await fetch(`${API_BASE}/message`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ interview_id: interviewId, message, transcript: turns, candidate_name: candidateName, job_role: jobRole }),
+      })
+      if (!response.ok) throw new Error('Answer could not be sent')
+      const data = await response.json()
+      setTurns(current => [...current, { role: 'user', text: message }, { role: 'ai', text: data.reply }])
+      setAnswer('')
+    } catch (error) { setInterviewError(error.message) }
+    finally { setBusy(false) }
+  }
+
+  const finishTextInterview = async () => {
+    if (!turns.some(turn => turn.role === 'user') || busy) return
+    setBusy(true)
+    setInterviewError('')
+    try {
+      const response = await fetch(`${API_BASE}/evaluate`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ interview_id: interviewId, candidate_id: ACTIVE_UID, candidate_name: candidateName, job_role: jobRole, transcript: turns }),
+      })
+      if (!response.ok) throw new Error('Interview could not be saved')
+      const data = await response.json()
+      setReport(data.report)
+      setCompleted(true)
+      setPhase('done')
+    } catch (error) { setInterviewError(error.message) }
+    finally { setBusy(false) }
+  }
+
+  const exitInterview = () => {
+    exitFullscreen()
+    setPhase('done')
+  }
   const formatTime = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
 
   // ─────────────────────────────────────────────────────────
@@ -260,8 +242,24 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
   if (phase === 'precheck') return <PreCheck
     candidateName={candidateName} jobRole={jobRole}
     checks={checks} allPassed={allPassed}
-    onRetry={runChecks} onStart={startInterview}
+    onRetry={runChecks} onStart={startTextInterview} onDirect={startInterview} busy={busy} error={interviewError}
   />
+
+  if (phase === 'internal') return (
+    <div className="view-enter mx-auto max-w-3xl space-y-5 p-5">
+      <h1 className="text-2xl font-bold">TalentIQ text interview</h1>
+      <p className="text-sm text-slate-600">Answer each question below. Your transcript is saved when you finish.</p>
+      <div className="max-h-[55vh] space-y-3 overflow-y-auto rounded-xl border bg-white p-5" aria-live="polite">
+        {turns.map((turn, index) => <p key={index} className={`rounded-lg p-3 text-sm ${turn.role === 'user' ? 'bg-indigo-50' : 'bg-slate-50'}`}><strong>{turn.role === 'user' ? 'You' : 'Interviewer'}</strong><br />{turn.text}</p>)}
+      </div>
+      {interviewError && <p role="alert" className="text-sm text-red-600">{interviewError}</p>}
+      <textarea value={answer} onChange={event => setAnswer(event.target.value)} className="min-h-28 w-full rounded-xl border border-slate-300 p-3" aria-label="Your answer" placeholder="Type your answer" />
+      <div className="flex gap-3">
+        <button className="btn-indigo rounded-lg px-5 py-3" disabled={busy || !answer.trim()} onClick={sendAnswer}>{busy ? 'Working…' : 'Send answer'}</button>
+        <button className="btn-slate rounded-lg px-5 py-3" disabled={busy || !turns.some(turn => turn.role === 'user')} onClick={finishTextInterview}>Finish and save</button>
+      </div>
+    </div>
+  )
 
   // ─────────────────────────────────────────────────────────
   // PHASE: INTERVIEW — fullscreen, immersive
@@ -336,6 +334,7 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
           >
             <LogOut className="h-3.5 w-3.5" /> Exit Interview
           </button>
+          <a href={EMBED_URL} target="_blank" rel="noopener noreferrer" className="text-xs text-white/70 underline">Open in TruGen</a>
         </div>
       </div>
 
@@ -375,23 +374,20 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
         <div className="relative mx-auto h-24 w-24">
           <div className="absolute inset-0 rounded-full bg-emerald-400/10 border-2 border-emerald-400/20 animate-ping" style={{animationDuration:'2s'}} />
           <div className="relative h-24 w-24 rounded-full bg-gradient-to-br from-emerald-50 to-emerald-100 border-2 border-emerald-200 flex items-center justify-center shadow-lg shadow-emerald-500/10">
-            {saving
-              ? <Loader2 className="h-11 w-11 animate-spin text-indigo-500" />
-              : <CheckCheck className="h-11 w-11 text-emerald-600" />
-            }
+            <CheckCheck className="h-11 w-11 text-emerald-600" />
           </div>
         </div>
 
         {/* Heading */}
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-4 py-1.5 text-[11px] font-bold text-emerald-700">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Interview Completed
+            <CheckCircle2 className="h-3.5 w-3.5" /> {completed ? 'TruGen signaled completion' : 'Interview window closed'}
           </div>
           <h1 className="text-3xl font-black text-slate-900 leading-tight">
-            Thank you for completing<br />your interview.
+            {completed ? 'Thank you for completing your interview.' : 'You left the interview.'}
           </h1>
           <p className="text-[15px] text-slate-500 leading-relaxed max-w-sm mx-auto">
-            Your responses have been successfully recorded and are being securely processed.
+            {report ? 'Your text interview was saved.' : completed ? 'Your TruGen session has ended.' : 'You can start a new session when ready.'}
           </p>
         </div>
 
@@ -402,9 +398,9 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
               <Sparkles className="h-5 w-5 text-indigo-600" />
             </div>
             <div className="text-left">
-              <p className="text-[13px] font-bold text-slate-900">AI Evaluation Engine Running</p>
+              <p className="text-[13px] font-bold text-slate-900">Interview report</p>
               <p className="text-[12px] text-slate-500 mt-0.5 leading-relaxed">
-                Our AI is analyzing your responses, communication patterns, and technical answers.
+                {report ? report.status === 'pending_evaluation' ? 'Evaluation is pending. Your transcript was saved.' : `Evaluation score: ${report.overall_score ?? 'pending'}` : 'View the interview and any report in TruGen. TalentIQ receives no transcript or score from this embed.'}
               </p>
             </div>
           </div>
@@ -413,24 +409,19 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
               <Users className="h-5 w-5 text-emerald-600" />
             </div>
             <div className="text-left">
-              <p className="text-[13px] font-bold text-slate-900">Recruiter Report Coming Soon</p>
+              <p className="text-[13px] font-bold text-slate-900">TalentIQ profile</p>
               <p className="text-[12px] text-slate-500 mt-0.5 leading-relaxed">
-                Your detailed evaluation report will be available to your recruiter shortly.
+                A verified score will appear here when TruGen report sync is connected.
               </p>
             </div>
           </div>
-          {saveError && (
-            <div className="px-5 pb-4 flex items-center gap-2 text-[12px] text-amber-600 bg-amber-50 border-t border-amber-100">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />{saveError}
-            </div>
-          )}
         </div>
 
         {/* Integrity summary (if any violations) */}
         {tabSwitches > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-[12px] text-amber-700 flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>{tabSwitches} tab switch{tabSwitches>1?'es':''} detected during your session. This has been recorded in the integrity report.</span>
+            <span>{tabSwitches} tab switch{tabSwitches>1?'es':''} detected in this browser session.</span>
           </div>
         )}
 
@@ -442,11 +433,11 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
           <button onClick={() => onEnter?.('tracker')} className="btn-slate px-7 py-3.5 text-[13px] font-bold flex items-center justify-center gap-2">
             <FileText className="h-4 w-4" /> View Application Status
           </button>
+          {!completed && <button onClick={() => setPhase('precheck')} className="btn-slate px-7 py-3.5 text-[13px] font-bold">Try interview again</button>}
         </div>
 
         <p className="text-[11px] text-slate-400">
-          Session ID: <span className="font-mono">{interviewId || 'session-complete'}</span>
-          {elapsed > 0 && <> · Duration: {formatTime(elapsed)}</>}
+          {elapsed > 0 && <>Duration: {formatTime(elapsed)}</>}
         </p>
       </div>
     </div>
@@ -456,7 +447,7 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
 // ─────────────────────────────────────────────────────────────
 // PRE-CHECK SCREEN (extracted for clarity)
 // ─────────────────────────────────────────────────────────────
-function PreCheck({ candidateName, jobRole, checks, allPassed, onRetry, onStart }) {
+function PreCheck({ candidateName, jobRole, checks, allPassed, onRetry, onStart, onDirect, busy, error }) {
   const allDone = Object.keys(checks).length === 4
   const anyFail = Object.values(checks).some(v => v === 'fail')
 
@@ -580,23 +571,22 @@ function PreCheck({ candidateName, jobRole, checks, allPassed, onRetry, onStart 
             <div>
               <p className="text-[12px] font-bold text-slate-700">Privacy Notice</p>
               <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-                Video is processed securely. No recordings are stored without consent. GDPR compliant.
+                Camera and microphone access is requested by TruGen during the interview. Review TruGen's privacy terms before continuing.
               </p>
             </div>
           </div>
 
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <button
             onClick={onStart}
-            disabled={!allPassed}
+            disabled={busy}
             className="btn-indigo w-full py-4 text-[14px] font-bold flex items-center justify-center gap-2.5 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {!allDone
-              ? <><Loader2 className="h-4 w-4 animate-spin" /> Running checks...</>
-              : <><Play className="h-4 w-4" /> Start Interview</>
-            }
+            {busy ? 'Starting…' : <><Play className="h-4 w-4" /> Start text interview</>}
           </button>
+          <button onClick={onDirect} disabled={!allPassed} className="btn-slate w-full rounded-xl py-3 text-sm font-bold disabled:opacity-40">Try TruGen video interview</button>
           <p className="text-center text-[11px] text-slate-400 leading-relaxed">
-            The interview will open in fullscreen.<br/>Ensure you're in a quiet, well-lit space.
+            The text interview works when TruGen video is unavailable.
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
-import { useProfile } from '../context/ProfileContext'
+import { ACTIVE_UID, useProfile } from '../context/ProfileContext'
 import {
   Sparkles, FileText, Github, ShieldCheck, Zap, User, CheckCircle2,
   AlertCircle, Loader2, Layers, Image, Globe, Upload,
@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 
 const API = apiUrl('/api')
-const UID = 'demo-user-01'
+const UID = ACTIVE_UID
 
 const glass  = 'rounded-2xl border border-white/40 bg-white/55 backdrop-blur-xl shadow-[0_8px_32px_rgba(15,23,42,0.08)]'
 const card   = 'rounded-xl border border-white/50 bg-white/60 p-4'
@@ -64,10 +64,10 @@ const SourceCard = ({ source, onRemove }) => {
 }
 
 export default function ProfileBuilder({ onEnter }) {
-  const { setMasterProfile, notify, verifications } = useProfile()
-  const [step, setStep] = useState('intake')
-  const [sources, setSources] = useState([])
-  const [fusedProfile, setFusedProfile] = useState(null)
+  const { fusedProfile: savedProfile, sources: savedSources, setMasterProfile, notify, verifications } = useProfile()
+  const [step, setStep] = useState(savedProfile ? 'identity' : 'intake')
+  const [sources, setSources] = useState(savedSources)
+  const [fusedProfile, setFusedProfile] = useState(savedProfile)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [uploading, setUploading] = useState(null)
@@ -77,7 +77,13 @@ export default function ProfileBuilder({ onEnter }) {
     loadProfile()
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
-    if (code) { window.history.replaceState({}, '', window.location.pathname); handleGitHubCallback(code) }
+    if (code) {
+      const expected = window.sessionStorage.getItem('talentiq_github_oauth_state')
+      window.sessionStorage.removeItem('talentiq_github_oauth_state')
+      window.history.replaceState({}, '', '/#/profile')
+      if (expected && params.get('state') === expected) handleGitHubCallback(code)
+      else setError('GitHub sign-in state did not match. Please try again.')
+    }
   }, [])
 
   const loadProfile = async () => {
@@ -87,16 +93,16 @@ export default function ProfileBuilder({ onEnter }) {
       if (data.success && data.sources?.length > 0) {
         setSources(data.sources.map(s => ({ id: s.id, type: s.type, name: s.name, display: s.display, data: s.display, status: 'ready' })))
         setDbStatus('connected')
-        if (data.master_profile?.name?.value) {
-          const loaded = { profile: data.master_profile, skills: data.master_profile.skills || [], profile_completeness: data.completeness || 0, sources_fused: data.sources_connected || 0 }
+        if (data.fused_profile?.profile) {
+          const loaded = data.fused_profile
           setFusedProfile(loaded)
           setMasterProfile(loaded, data.sources)
           setStep('identity')
         }
       } else {
-        setDbStatus(data.has_db === false ? 'empty' : 'failed')
+        setDbStatus('unavailable')
       }
-    } catch { setDbStatus('failed') }
+    } catch { setDbStatus('unavailable') }
   }
 
   const ingestFile = async (type, file) => {
@@ -112,12 +118,30 @@ export default function ProfileBuilder({ onEnter }) {
         display: { ...d, headline: d.headline || file.name, uploaded_at: new Date().toISOString() },
         data: data.data, status: 'ready', saved: true,
       }])
+      setFusedProfile(null)
+      setMasterProfile(null)
       setDbStatus('connected')
     } catch (e) { setError(`${type}: ${e.message}`) }
     finally { setUploading(null) }
   }
 
-  const connectGithub = () => { window.location.href = `${API}/auth/github` }
+  const connectGithub = () => {
+    const state = window.crypto.randomUUID()
+    window.sessionStorage.setItem('talentiq_github_oauth_state', state)
+    window.location.href = `${API}/auth/github?state=${encodeURIComponent(state)}`
+  }
+
+  const removeSource = async (source) => {
+    if (!source.id) return
+    try {
+      const response = await fetch(`${API}/profile/source/${source.id}?user_id=${encodeURIComponent(UID)}`, { method: 'DELETE' })
+      if (!response.ok) throw new Error('Source could not be removed')
+      const remaining = sources.filter(item => item.id !== source.id)
+      setSources(remaining)
+      setFusedProfile(null)
+      setMasterProfile(null, remaining)
+    } catch (e) { setError(e.message) }
+  }
 
   const handleGitHubCallback = async (code) => {
     setUploading('github'); setError(null)
@@ -127,12 +151,15 @@ export default function ProfileBuilder({ onEnter }) {
       if (!td.success) throw new Error(td.error || 'Auth failed')
       const p = td.profile
       const sr = await fetch(`${API}/profile/github-ingest`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_data: p, user_id: UID }) })
-      await sr.json()
+      const saved = await sr.json()
+      if (!sr.ok || !saved.success) throw new Error(saved.error || 'GitHub profile could not be saved')
       setSources(prev => [...prev.filter(s => s.type !== 'github'), {
         id: p.login, type: 'github', name: `@${td.username}`,
         display: { source_type: 'github', file_name: `@${td.username}`, headline: `@${td.username}`, repos: p.public_repos || 0, followers: p.followers || 0, avatar_url: p.avatar_url || '', bio: p.bio || '', uploaded_at: new Date().toISOString() },
         status: 'ready', saved: true,
       }])
+      setFusedProfile(null)
+      setMasterProfile(null)
       setDbStatus('connected')
     } catch (e) { setError(`GitHub: ${e.message}`) }
     finally { setUploading(null) }
@@ -142,19 +169,20 @@ export default function ProfileBuilder({ onEnter }) {
     if (sources.length === 0) { setError('Upload at least one document'); return }
     setStep('resolving'); setLoading(true); setError(null)
     try {
-      const r = await fetch(`${API}/profile/resolve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: UID }) })
+      const fd = new FormData(); fd.append('user_id', UID)
+      const r = await fetch(`${API}/profile/resolve`, { method: 'POST', body: fd })
       const data = await r.json()
       if (!data.success) throw new Error(data.error || 'Failed')
       setFusedProfile(data.fused_profile)
       setMasterProfile(data.fused_profile, sources)
-      notify('Master Identity resolved and synced across modules')
+      notify('Profile resolved and saved')
       setTimeout(() => setStep('identity'), 1800)
     } catch (e) {
       // fallback: direct fuse
       try {
         const r2 = await fetch(`${API}/profile/fuse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sources: sources.map(s => ({ type: s.type, name: s.name, data: s.data || s.display })) }) })
         const d2 = await r2.json()
-        if (d2.fused_profile) { setFusedProfile(d2.fused_profile); setMasterProfile(d2.fused_profile, sources); notify('Master Identity resolved and synced across modules'); setTimeout(() => setStep('identity'), 1800) }
+        if (d2.fused_profile) { setFusedProfile(d2.fused_profile); setMasterProfile(d2.fused_profile, sources); notify('Profile resolved locally. Database sync is unavailable.', 'info'); setTimeout(() => setStep('identity'), 1800) }
         else throw new Error('No profile')
       } catch (e2) { setError(e2.message); setStep('intake') }
     }
@@ -170,10 +198,10 @@ export default function ProfileBuilder({ onEnter }) {
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Layers className="h-5 w-5 text-indigo-500"/>
             <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Module 01 · Identity Engine</span>
-            {dbStatus === 'connected' && <span className={`${pill} bg-emerald-50 text-emerald-700 border-emerald-200`}><Database className="h-2.5 w-2.5"/>DB Connected</span>}
+            {dbStatus === 'connected' && <span className={`${pill} bg-emerald-50 text-emerald-700 border-emerald-200`}><Database className="h-2.5 w-2.5"/>Saved locally</span>}
           </div>
           <h1 className="text-3xl font-black text-slate-800 tracking-tight">Identity Resolution</h1>
-          <p className="mt-2 text-sm text-slate-600 max-w-xl">Upload documents and connect GitHub. Each source is parsed independently, saved to database, then fused into one verified Master Identity.</p>
+          <p className="mt-2 text-sm text-slate-600 max-w-xl">Upload documents or connect GitHub. Sources are saved on this server and combined into your profile.</p>
 
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             <UZ icon={FileText} color="indigo" label="Resume / CV" accept=".pdf,.docx,.png,.jpg" uploading={uploading === 'resume'} onChange={e => ingestFile('resume', e.target.files[0])}/>
@@ -193,7 +221,7 @@ export default function ProfileBuilder({ onEnter }) {
             <div className="mt-8">
               <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-3">Sources Connected ({sources.length})</h4>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {sources.map(s => <SourceCard key={s.type} source={s} onRemove={() => setSources(prev => prev.filter(x => x.type !== s.type))}/>)}
+                {sources.map(s => <SourceCard key={s.type} source={s} onRemove={() => removeSource(s)}/>)}
               </div>
             </div>
           )}

@@ -50,7 +50,7 @@ function renderInlineCode(text) {
 
 export default function SkillVerification({ darkMode }) {
   const G = darkMode
-  const { activeCandidate, recordVerification, verifications } = useProfile()
+  const { userId, activeCandidate, recordVerification, refreshVerifications, verifications } = useProfile()
 
   // ── MCQ State ────────────────────────────────────────────────
   const [selectedSkill, setSelectedSkill] = useState('python')
@@ -100,18 +100,12 @@ export default function SkillVerification({ darkMode }) {
       const r = await fetch(apiUrl('/api/verification/mcq/grade'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skill: selectedSkill, answers }),
+        body: JSON.stringify({ skill: selectedSkill, answers, user_id: userId }),
       })
       if (r.ok) {
         const data = await r.json()
         setGradeResult(data)
-        recordVerification({
-          kind: 'mcq',
-          skill: selectedSkill,
-          score: data.score_pct,
-          passed: data.score_pct >= 60,
-          detail: `${data.correct}/${data.total} correct`,
-        })
+        await refreshVerifications()
       }
     } finally {
       setGrading(false)
