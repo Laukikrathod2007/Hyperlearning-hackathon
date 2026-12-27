@@ -27,7 +27,9 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
   const navItems = isApplicant ? APPLICANT_NAV : RECRUITER_NAV
 
   return (
-    <aside className={`fixed left-0 top-0 z-40 flex h-screen w-[72px] flex-col items-center justify-between py-4 transition-all ${
+    <>
+      {/* Desktop Left Sidebar Rail */}
+      <aside className={`hidden md:flex fixed left-0 top-0 z-40 h-screen w-[72px] flex-col items-center justify-between py-4 transition-all ${
       darkMode
         ? 'bg-[#060b12] border-r border-white/[0.07]'
         : 'bg-white border-r border-[#e6e4df] shadow-sm'
@@ -95,5 +97,45 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
         </button>
       </div>
     </aside>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t px-1 py-1.5 backdrop-blur-md ${
+          darkMode ? 'bg-[#060b12]/95 border-white/10' : 'bg-white/95 border-[#e6e4df]'
+        }`}
+      >
+        {navItems.slice(0, 5).map(({ id, label, icon: Icon }) => {
+          const active = activeView === id
+          return (
+            <button
+              key={`mob-${id}`}
+              onClick={() => setActiveView(id)}
+              className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-bold transition-colors ${
+                active
+                  ? darkMode ? 'text-[#c4dc16]' : 'text-[#085c3e] bg-[#e3f5ec]'
+                  : darkMode ? 'text-slate-400' : 'text-[#5f5f5f]'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{label}</span>
+            </button>
+          )
+        })}
+        <button
+          onClick={() => {
+            const next = isApplicant ? 'recruiter' : 'applicant'
+            setRoleMode(next)
+            setActiveView(next === 'applicant' ? 'profile' : 'recruiter')
+          }}
+          className={`flex h-7 w-7 items-center justify-center rounded-lg text-[9px] font-black ${
+            isApplicant ? 'bg-[#085c3e] text-[#c4dc16]' : 'bg-[#0f0f0f] text-white'
+          }`}
+          title="Switch Role"
+        >
+          {isApplicant ? 'AP' : 'RS'}
+        </button>
+      </nav>
+    </>
   )
 }

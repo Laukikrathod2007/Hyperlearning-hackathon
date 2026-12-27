@@ -122,7 +122,7 @@ export default function App() {
         setDarkMode={setDarkMode}
       />
 
-      <div className="flex flex-1 flex-col ml-[72px] min-h-screen">
+      <div className="flex flex-1 flex-col md:ml-[72px] pb-16 md:pb-0 min-h-screen">
         <Navbar
           activeView={activeView}
           setActiveView={goToTargetView}

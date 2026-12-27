@@ -172,8 +172,21 @@ export default function PitchAnalyzer({ darkMode }) {
       {/* Scorecard Metric Cards (Checklist Requirement) */}
       {showResults && (
         <div className="space-y-6 view-enter">
+          {apiReport && (
+            <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+              G ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-[#085c3e]/20 bg-[#e3f5ec] text-[#085c3e]'
+            }`}>
+              <span className="font-extrabold">
+                Live API Report: {apiReport.deck_name} · Overall {apiReport.overall_score}/100
+              </span>
+              <span className="font-semibold">
+                {apiReport.parsed_from_file ? `Parsed ${apiReport.word_count} words from file` : 'Metadata scorecard (upload a PDF for full text parsing)'}
+              </span>
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SCORECARD.map(s => (
+            {(apiReport?.scorecard?.length ? apiReport.scorecard : SCORECARD).map(s => (
               <div key={s.metric} className={`p-4 rounded-2xl border ${
                 G ? 'glass border-white/10 text-white' : 'glass-light border-slate-200 text-slate-900 bg-white/95'
               }`}>
@@ -198,7 +211,7 @@ export default function PitchAnalyzer({ darkMode }) {
                   Problem-Solution Drift Detector
                 </h3>
                 <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-400">
-                  Plagiarism Risk: Low (4%)
+                  Plagiarism Risk: {apiReport?.plagiarism_risk || 'Low (4%)'}
                 </span>
               </div>
 
@@ -231,7 +244,7 @@ export default function PitchAnalyzer({ darkMode }) {
               </h3>
 
               <ul className="space-y-2.5 text-xs">
-                {AI_FEEDBACK_BULLETS.map((bullet, i) => (
+                {(apiReport?.feedback?.length ? apiReport.feedback : AI_FEEDBACK_BULLETS).map((bullet, i) => (
                   <li key={i} className="flex items-start gap-2 leading-relaxed">
                     <CheckCircle2 className="h-4 w-4 text-purple-400 shrink-0 mt-0.5" />
                     <span className={G ? 'text-slate-200' : 'text-slate-700 font-medium'}>{bullet}</span>

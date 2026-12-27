@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { jsPDF } from 'jspdf'
 import { apiUrl } from '../lib/api'
 import { useProfile } from '../context/ProfileContext'
 import {
@@ -653,7 +652,8 @@ export default function ProfileBuilder({ onEnter }) {
               <button onClick={()=>onEnter?.('trugen')} className="flex-1 min-w-[200px] rounded-xl bg-slate-700 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all">
                 Proceed to Interview →
               </button>
-              <button onClick={() => {
+              <button onClick={async () => {
+                const { jsPDF } = await import('jspdf')
                 const doc = new jsPDF()
                 doc.setFontSize(20)
                 doc.text(nameVal || 'Candidate Resume', 20, 22)
