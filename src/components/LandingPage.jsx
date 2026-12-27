@@ -158,16 +158,22 @@ export default function LandingPage({ onEnter }) {
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <button
-              onClick={() => go('mercor')}
+              onClick={() => go('profile')}
               className="rounded-xl bg-indigo-600 px-8 py-4 text-[15px] font-bold text-white hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2"
             >
-              Explore Tech Jobs <ArrowRight className="h-4 w-4" />
+              Build Your Profile <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => go('skills')}
+              className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-7 py-4 text-[15px] font-bold text-indigo-700 hover:bg-indigo-100/70 transition-colors flex items-center gap-2"
+            >
+              Verify Skills
             </button>
             <button
               onClick={() => go('recruiter')}
-              className="rounded-xl border border-slate-200 bg-white px-8 py-4 text-[15px] font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-2"
+              className="rounded-xl border border-slate-200 bg-white px-7 py-4 text-[15px] font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-2"
             >
-              <Building2 className="h-4 w-4 text-slate-500" /> I'm a Recruiter
+              <Building2 className="h-4 w-4 text-slate-500" /> Recruiter Studio
             </button>
           </div>
 

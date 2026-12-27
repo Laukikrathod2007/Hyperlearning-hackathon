@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react'
 import { Globe, Bell, Sun, Moon } from 'lucide-react'
+import { apiUrl } from '../lib/api'
 
 // ═══════════════════════════════════════════════════════════════
 // NAVBAR PAGE META — Add your module's title/subtext here.
@@ -28,8 +30,24 @@ const VIEW_META = {
 }
 
 export default function Navbar({ activeView, setActiveView, roleMode, darkMode, setDarkMode }) {
+  const [apiOnline, setApiOnline] = useState(null)
   const meta = VIEW_META[activeView] || VIEW_META.profile
   const isApplicant = roleMode === 'applicant'
+
+  useEffect(() => {
+    let active = true
+    fetch(apiUrl('/api/health'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (active) setApiOnline(Boolean(data?.status === 'healthy'))
+      })
+      .catch(() => {
+        if (active) setApiOnline(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <header className={`sticky top-0 z-30 flex h-14 items-center justify-between border-b px-6 transition-all ${
@@ -60,6 +78,24 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode, 
 
       {/* Right: actions */}
       <div className="flex items-center gap-2.5 shrink-0">
+        {apiOnline !== null && (
+          <span
+            title={apiOnline ? 'FastAPI Backend Connected' : 'Running with client fallback'}
+            className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold border ${
+              apiOnline
+                ? darkMode
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : darkMode
+                  ? 'bg-amber-500/10 text-amber-400 border-amber-500/25'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${apiOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            {apiOnline ? 'API Live' : 'Offline Fallback'}
+          </span>
+        )}
+
         <button onClick={() => setActiveView('landing')}
           className={`hidden sm:flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all ${
             darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
