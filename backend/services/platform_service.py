@@ -15,6 +15,7 @@ import httpx
 import os
 from fastapi import HTTPException
 from services.github_service import get_profile_data as fetch_github_profile
+from services import local_profile_store
 
 _APP_SEQ = 1000
 
@@ -298,7 +299,7 @@ def execute_sandbox_code(language: str, code: str) -> dict[str, Any]:
         )
 
     is_prod = os.getenv("APP_ENV", "development").strip().lower() == "production"
-    allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "false" if is_prod else "true").strip().lower() in ("1", "true", "yes")
+    allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "false").strip().lower() in ("1", "true", "yes")
     if is_prod or not allow_local:
         raise HTTPException(
             status_code=503,
@@ -402,14 +403,15 @@ def get_fraud_forensics(username: str) -> dict[str, Any]:
 
 
 def list_recruiter_candidates() -> list[dict[str, Any]]:
-    return list(_CANDIDATES)
+    stages = local_profile_store.get_candidate_stages()
+    return [{**candidate, "stage": stages.get(candidate["id"], candidate["stage"])} for candidate in _CANDIDATES]
 
 
 def update_candidate_stage(candidate_id: str, stage: str) -> dict[str, Any] | None:
-    for c in _CANDIDATES:
+    for c in list_recruiter_candidates():
         if c["id"] == candidate_id:
-            c["stage"] = stage
-            return c
+            local_profile_store.save_candidate_stage(candidate_id, stage)
+            return {**c, "stage": stage}
     return None
 
 
@@ -537,13 +539,9 @@ def list_jobs() -> list[dict[str, Any]]:
     return list(_JOBS)
 
 
-def apply_for_job(job_id: str, role_title: str, company: str, salary: str, location: str, candidate_name: str, email: str) -> dict[str, Any]:
-    global _APP_SEQ
-    _APP_SEQ += 1
-    app_id = f"APP-2026-{_APP_SEQ}"
-    digest = hashlib.sha256(f"{app_id}:{email}:{role_title}".encode("utf-8")).hexdigest()
+def apply_for_job(job_id: str, role_title: str, company: str, salary: str, location: str, candidate_name: str, email: str, user_id: str = "demo-user-01") -> dict[str, Any]:
+    digest = hashlib.sha256(f"{user_id}:{email}:{job_id}".encode("utf-8")).hexdigest()
     record = {
-        "id": app_id,
         "job_id": job_id,
         "role": role_title,
         "company": company,
@@ -563,16 +561,15 @@ def apply_for_job(job_id: str, role_title: str, company: str, salary: str, locat
             {"name": "Offer Letter Generation", "status": "pending", "date": "Pending", "detail": f"Target {salary}"},
         ],
     }
-    _APPLICATIONS.insert(0, record)
-    return record
+    return local_profile_store.add_application(user_id, job_id, record)
 
 
-def list_applications() -> list[dict[str, Any]]:
-    return list(_APPLICATIONS)
+def list_applications(user_id: str = "demo-user-01") -> list[dict[str, Any]]:
+    return local_profile_store.get_applications(user_id)
 
 
 def run_swarm_deliberation(candidate_name: str = "Rohan Sharma", user_id: str = "demo-user-01") -> dict[str, Any]:
-    records = _VERIFICATION_RESULTS.get(user_id, {}).get("records", [])
+    records = get_verification_results(user_id)["records"]
     mcq_scores = [r["score"] for r in records if r["kind"] == "mcq"]
     code_scores = [r["score"] for r in records if r["kind"] == "code"]
     interview_scores = [r["score"] for r in records if r["kind"] == "interview"]
@@ -603,7 +600,6 @@ _VERIFICATION_RESULTS: dict[str, dict[str, Any]] = {}
 
 def record_verification_result(user_id: str, kind: str, skill: str, score: float, passed: bool, detail: str = "") -> dict[str, Any]:
     uid = (user_id or "demo-user-01").strip()
-    bucket = _VERIFICATION_RESULTS.setdefault(uid, {"user_id": uid, "records": []})
     entry = {
         "kind": kind,
         "skill": skill,
@@ -612,12 +608,11 @@ def record_verification_result(user_id: str, kind: str, skill: str, score: float
         "detail": detail,
         "recorded_at": datetime.now(timezone.utc).isoformat(),
     }
-    bucket["records"] = [r for r in bucket["records"] if not (r["kind"] == kind and r["skill"] == skill)]
-    bucket["records"].insert(0, entry)
-    return bucket
+    local_profile_store.upsert_verification(uid, entry)
+    return get_verification_results(uid)
 
 
 def get_verification_results(user_id: str) -> dict[str, Any]:
     uid = (user_id or "demo-user-01").strip()
-    return _VERIFICATION_RESULTS.get(uid, {"user_id": uid, "records": []})
+    return {"user_id": uid, "records": local_profile_store.get_verifications(uid)}
 

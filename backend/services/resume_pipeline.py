@@ -525,6 +525,8 @@ def process_resume(file_path: str, file_name: str = "resume") -> dict:
         # Stage 1: Extract raw text
         t1 = time.time()
         raw_text = extract_text(file_path)
+        if not raw_text.strip():
+            return {"success": False, "error": "The document contains no extractable text.", "pipeline_id": pipeline_id, "stages": {}}
         stages["text_extraction"] = {
             "chars": len(raw_text),
             "method": Path(file_path).suffix,

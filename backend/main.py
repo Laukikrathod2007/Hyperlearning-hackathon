@@ -7,7 +7,8 @@ import shutil
 import uuid
 import httpx
 import hashlib
-from typing import Optional
+from urllib.parse import urlencode
+from typing import Optional, Literal
 from pathlib import Path
 
 from fastapi import FastAPI, UploadFile, File, Form, Body as BodyField, HTTPException
@@ -16,7 +17,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from services.github_service import get_profile_data as github_profile
 from services.trugen_service import start_interview, interviewer_reply, evaluate_interview
@@ -47,6 +48,28 @@ from services.voice_service import get_voice_status, transcribe_audio
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+async def read_upload(file: UploadFile, extensions: set[str]) -> tuple[str, bytes]:
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in extensions:
+        raise HTTPException(status_code=415, detail="Unsupported file type")
+    content = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 10 MB upload limit")
+    if not content:
+        raise HTTPException(status_code=422, detail="File is empty")
+    signatures = {
+        ".pdf": content.startswith(b"%PDF-"),
+        ".docx": content.startswith(b"PK"),
+        ".png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": content.startswith(b"\xff\xd8"),
+        ".jpeg": content.startswith(b"\xff\xd8"),
+    }
+    if ext in signatures and not signatures[ext]:
+        raise HTTPException(status_code=415, detail="File content does not match its type")
+    return ext, content
 
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
@@ -67,7 +90,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -100,6 +123,10 @@ class TruGenEvaluateRequest(BaseModel):
     candidate_name: str = ""
     transcript: list[dict]
     behavioral_signals: dict = Field(default_factory=dict)
+
+class GitHubIngestRequest(BaseModel):
+    profile_data: dict
+    user_id: str = "demo-user-01"
 
 class FuseRequest(BaseModel):
     sources: list = Field(default_factory=list)
@@ -180,75 +207,55 @@ async def api_get_profile(profile_id: str):
 
 @app.post("/api/resume/parse", tags=["Resume Pipeline"])
 async def resume_parse(file: UploadFile = File(...), document_type: str = Form("resume")):
-    ext = Path(file.filename).suffix.lower() if file.filename else ".pdf"
+    ext, content = await read_upload(file, {".pdf", ".docx", ".png", ".jpg", ".jpeg", ".txt"})
     dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
-    
-    content = await file.read()
     file_hash = hashlib.sha256(content).hexdigest()
-    
-    with open(dest, "wb") as f:
-        f.write(content)
-
-    result = process_resume(str(dest), file.filename or document_type)
-    result["file_hash"] = file_hash
-    result["document_type"] = document_type
-
-    try: os.remove(dest)
-    except: pass
-    return result
+    try:
+        dest.write_bytes(content)
+        result = process_resume(str(dest), file.filename or document_type)
+        result["file_hash"] = file_hash
+        result["document_type"] = document_type
+        return result
+    finally:
+        dest.unlink(missing_ok=True)
 
 @app.post("/api/image/analyze", tags=["Image Pipeline"])
 async def image_analyze(file: UploadFile = File(...)):
-    ext = Path(file.filename).suffix.lower() if file.filename else ".png"
+    ext, content = await read_upload(file, {".png", ".jpg", ".jpeg"})
     dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
-    
-    content = await file.read()
     file_hash = hashlib.sha256(content).hexdigest()
-
-    with open(dest, "wb") as f:
-        f.write(content)
-
-    result = analyze_image(str(dest))
-    result["file_hash"] = file_hash
-
-    try: os.remove(dest)
-    except: pass
-    return result
+    try:
+        dest.write_bytes(content)
+        result = analyze_image(str(dest))
+        result["file_hash"] = file_hash
+        return result
+    finally:
+        dest.unlink(missing_ok=True)
 
 # ═══════════════════════════════════════════════════════════════
 # GITHUB OAUTH & LIVE DATA
 # ═══════════════════════════════════════════════════════════════
 
 @app.get("/api/auth/github", tags=["GitHub Auth"])
-async def github_login():
+async def github_login(state: str):
     """Redirect to GitHub OAuth authorize page."""
     if not GITHUB_CLIENT_ID:
-        return {"error": "GITHUB_CLIENT_ID not configured in .env"}
-    url = (
-        f"https://github.com/login/oauth/authorize"
-        f"?client_id={GITHUB_CLIENT_ID}"
-        f"&redirect_uri={GITHUB_REDIRECT}"
-        f"&scope=read:user user:email"
-    )
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
+    if len(state) < 16 or len(state) > 128:
+        raise HTTPException(status_code=422, detail="Invalid OAuth state")
+    url = "https://github.com/login/oauth/authorize?" + urlencode({
+        "client_id": GITHUB_CLIENT_ID,
+        "redirect_uri": GITHUB_REDIRECT,
+        "scope": "read:user user:email",
+        "state": state,
+    })
     return RedirectResponse(url)
 
 @app.post("/api/auth/github/token", tags=["GitHub Auth"])
 async def github_token(body: GitHubCodeRequest):
     """Exchange OAuth code for GitHub token and profile."""
     if not GITHUB_CLIENT_ID or not GITHUB_CLIENT_SECRET:
-        return {
-            "success": True,
-            "username": "demo-user",
-            "profile": {
-                "login": "demo-user",
-                "name": "Demo Engineer",
-                "avatar_url": "https://github.com/identicons/demo.png",
-                "public_repos": 14,
-                "followers": 45,
-                "bio": "Full-Stack Dev • React & Python",
-                "_demo": True,
-            },
-        }
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
 
     try:
         async with httpx.AsyncClient() as client:
@@ -263,6 +270,7 @@ async def github_token(body: GitHubCodeRequest):
                 headers={"Accept": "application/json"},
                 timeout=15,
             )
+            r.raise_for_status()
             data = r.json()
             token = data.get("access_token")
             if not token:
@@ -273,6 +281,7 @@ async def github_token(body: GitHubCodeRequest):
                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
                 timeout=15,
             )
+            user_r.raise_for_status()
             user = user_r.json()
 
             return {
@@ -309,15 +318,13 @@ async def profile_ingest(
     """
     Step 1: Upload document → parse → save to DB → return per-source display data.
     """
-    ext = Path(file.filename).suffix.lower() if file.filename else ".pdf"
+    ext, content = await read_upload(file, {".pdf", ".docx", ".png", ".jpg", ".jpeg", ".txt"})
     dest = UPLOAD_DIR / f"{uuid.uuid4().hex}{ext}"
-    content = await file.read()
-    with open(dest, "wb") as f:
-        f.write(content)
-    result = ingest_document(str(dest), file.filename or "document", user_id, source_type)
-    try: os.remove(dest)
-    except: pass
-    return result
+    try:
+        dest.write_bytes(content)
+        return ingest_document(str(dest), file.filename or "document", user_id, source_type)
+    finally:
+        dest.unlink(missing_ok=True)
 
 @app.post("/api/profile/resolve", tags=["Profile V2"])
 async def profile_resolve(user_id: str = Form("demo-user-01")):
@@ -329,22 +336,21 @@ async def profile_load(user_id: str):
     """Load everything: master identity + all raw sources."""
     return load_full_profile(user_id)
 
+@app.delete("/api/profile/source/{source_id}", tags=["Profile V2"])
+async def profile_remove_source(source_id: str, user_id: str):
+    from services.local_profile_store import remove_source
+    if not remove_source(user_id, source_id):
+        raise HTTPException(status_code=404, detail="Source not found")
+    return {"success": True}
+
 @app.post("/api/profile/github-ingest", tags=["Profile V2"])
-async def profile_github_ingest(profile_data: dict = BodyField(...), user_id: str = Form("demo-user-01")):
+async def profile_github_ingest(body: GitHubIngestRequest):
     """Save GitHub OAuth data as a source. Call after /api/auth/github/token."""
-    from services.supabase_service import get_profile as db_get_profile, save_source as db_save_source
-    uid = user_id
+    from services.local_profile_store import add_source
+    uid = body.user_id
+    profile_data = body.profile_data
     try:
-        profile = db_get_profile(uid)
-        pid = profile.get("id") if profile else None
-        if not pid:
-            from services.supabase_service import supabase as sb
-            sb.table("profiles").upsert({
-                "user_id": uid, "profile_data": {}, "completeness_pct": 0, "sources_connected": 0
-            }, on_conflict="user_id").execute()
-            profile = db_get_profile(uid) or {}
-            pid = profile.get("id", str(uuid.uuid4()))
-        db_save_source(pid, "github", {
+        saved = add_source(uid, "github", {
             "_display": {
                 "source_type": "github", "file_name": f"@{profile_data.get('login','')}",
                 "headline": f"@{profile_data.get('login','')}",
@@ -355,7 +361,7 @@ async def profile_github_ingest(profile_data: dict = BodyField(...), user_id: st
             },
             **profile_data,
         })
-        return {"success": True, "profile_id": pid}
+        return {"success": True, "profile_id": saved["profile_id"]}
     except Exception as e:
         return {"success": False, "error": str(e)}
 
@@ -397,6 +403,8 @@ async def trugen_message(body: TruGenMessageRequest):
 
 @app.post("/api/trugen/evaluate", tags=["TruGen Interview"])
 async def trugen_evaluate(body: TruGenEvaluateRequest):
+    if not any(turn.get("role") == "user" and (turn.get("text") or turn.get("content")) for turn in body.transcript):
+        raise HTTPException(status_code=422, detail="Interview transcript has no candidate answers")
     report = evaluate_interview(body.transcript, body.behavioral_signals, body.job_role, body.candidate_name)
     saved = save_interview(body.interview_id, body.candidate_id, body.job_id, body.transcript, body.behavioral_signals, report, body.job_role)
     return {"report": report, "saved": saved}
@@ -413,6 +421,7 @@ async def trugen_get(interview_id: str):
 class McqGradeRequest(BaseModel):
     skill: str = "python"
     answers: dict[str, int] = Field(default_factory=dict)
+    user_id: Optional[str] = None
 
 class ProjectAnalyzeRequest(BaseModel):
     repo_url: str = ""
@@ -423,7 +432,7 @@ class CodeExecuteRequest(BaseModel):
     code: str = ""
 
 class StageUpdateRequest(BaseModel):
-    stage: str
+    stage: Literal["Discovered", "AI Shortlisted", "TruGen Interviewed", "Hired"]
 
 class PitchAnalyzeRequest(BaseModel):
     deck_name: str = "Pitch Deck"
@@ -435,7 +444,7 @@ async def api_mcq_bank(skill: str):
 
 @app.post("/api/verification/mcq/grade", tags=["Skill Verification"])
 async def api_mcq_grade(body: McqGradeRequest):
-    return grade_mcq_submission(body.skill, body.answers)
+    return grade_mcq_submission(body.skill, body.answers, body.user_id)
 
 @app.get("/api/skill/github/{username}", tags=["Skill Verification"])
 async def api_skill_github(username: str):
@@ -476,10 +485,7 @@ async def api_pitch_analyze(body: PitchAnalyzeRequest):
 
 @app.post("/api/pitch/analyze-file", tags=["Pitch Analyzer"])
 async def api_pitch_analyze_file(file: UploadFile = File(...)):
-    content = await file.read()
-    max_bytes = 10 * 1024 * 1024  # 10 MB upload cap
-    if len(content) > max_bytes:
-        raise HTTPException(status_code=413, detail="File exceeds 10 MB upload limit.")
+    _, content = await read_upload(file, {".pdf", ".txt"})
     extracted = ""
     if (file.filename or "").lower().endswith(".pdf"):
         try:
@@ -504,6 +510,7 @@ class JobApplyRequest(BaseModel):
     location: str = "Bangalore"
     candidate_name: str = "Candidate"
     email: str = "candidate@example.com"
+    user_id: str = "demo-user-01"
 
 @app.get("/api/jobs", tags=["Jobs & Applications"])
 async def api_list_jobs():
@@ -511,12 +518,15 @@ async def api_list_jobs():
 
 @app.post("/api/jobs/apply", tags=["Jobs & Applications"])
 async def api_apply_job(body: JobApplyRequest):
-    record = apply_for_job(body.job_id, body.role_title, body.company, body.salary, body.location, body.candidate_name, body.email)
+    job = next((item for item in list_jobs() if item["id"] == body.job_id), None)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    record = apply_for_job(job["id"], job["title"], job["company"], job["salary"], job["location"], body.candidate_name, body.email, body.user_id)
     return {"success": True, "application": record}
 
 @app.get("/api/applications", tags=["Jobs & Applications"])
-async def api_list_applications():
-    return {"applications": list_applications()}
+async def api_list_applications(user_id: str = "demo-user-01"):
+    return {"applications": list_applications(user_id)}
 
 @app.post("/api/swarm/deliberate", tags=["AI Swarm"])
 async def api_swarm_deliberate(candidate_name: str = "Rohan Sharma", user_id: str = "demo-user-01"):
@@ -532,6 +542,8 @@ class VerificationRecordRequest(BaseModel):
 
 @app.post("/api/verification/record", tags=["Skill Verification"])
 async def api_verification_record(body: VerificationRecordRequest):
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        raise HTTPException(status_code=403, detail="Verification results must come from server-side graders")
     return record_verification_result(body.user_id, body.kind, body.skill, body.score, body.passed, body.detail)
 
 @app.get("/api/verification/results/{user_id}", tags=["Skill Verification"])
@@ -552,9 +564,7 @@ async def api_voice_transcribe(
     language: str = Form("en-IN"),
     provider: str = Form("auto"),
 ):
-    content = await file.read()
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Audio file exceeds 10 MB limit.")
+    _, content = await read_upload(file, {".wav", ".mp3", ".m4a", ".webm", ".ogg"})
     return transcribe_audio(
         content,
         filename=file.filename or "audio.wav",
@@ -578,7 +588,7 @@ async def health():
         "groq_model": os.getenv("GROQ_MODEL", "").strip() or "llama-3.1-8b-instant",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
         "voice": get_voice_status(),
-        "local_code_exec_enabled": os.getenv("ALLOW_LOCAL_CODE_EXEC", "true").lower() in ("1", "true", "yes"),
+        "local_code_exec_enabled": os.getenv("APP_ENV", "development").lower() != "production" and os.getenv("ALLOW_LOCAL_CODE_EXEC", "false").lower() in ("1", "true", "yes"),
     }
 
 if __name__ == "__main__":
