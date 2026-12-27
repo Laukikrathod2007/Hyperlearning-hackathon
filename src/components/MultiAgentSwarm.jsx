@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { apiUrl } from '../lib/api'
 import { Bot, Play, Pause, RotateCcw, Terminal, CheckCircle2 } from 'lucide-react'
 
 const AGENTS = [
@@ -100,6 +101,8 @@ export default function MultiAgentSwarm({ darkMode }) {
     setCompleted(false)
     setCurrentAgent(0)
     setCurrentMsg(0)
+
+    fetch(apiUrl('/api/swarm/deliberate'), { method: 'POST' }).catch(() => {})
 
     let agentIdx = 0
     let msgIdx = 0

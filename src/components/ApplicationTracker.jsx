@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   CheckCircle2, Clock, FileText, Copy, Check,
   Building2, MapPin, Calendar, ChevronRight, ArrowRight
@@ -71,10 +72,23 @@ const STATUS_COLORS = {
 }
 
 export default function ApplicationTracker({ darkMode }) {
+  const [apps, setApps]             = useState(APPS)
   const [selectedId, setSelectedId] = useState('APP-2026-8941')
   const [copied, setCopied]         = useState(false)
 
-  const app = APPS.find(a => a.id === selectedId) || APPS[0]
+  useEffect(() => {
+    fetch(apiUrl('/api/applications'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data?.applications) && data.applications.length > 0) {
+          setApps(data.applications)
+          setSelectedId(data.applications[0].id)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const app = apps.find(a => a.id === selectedId) || apps[0]
 
   const copyHash = () => {
     navigator.clipboard?.writeText(app.hash)
@@ -105,7 +119,7 @@ export default function ApplicationTracker({ darkMode }) {
 
         {/* Left: Applications list */}
         <div className="lg:col-span-4 space-y-3">
-          {APPS.map(a => {
+          {apps.map(a => {
             const isSelected = a.id === selectedId
             const sc = STATUS_COLORS[a.statusColor]
             return (

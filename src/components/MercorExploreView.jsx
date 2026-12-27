@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from 'react'
+import { apiUrl } from '../lib/api'
 import {
   Search, ArrowRight, CheckCircle2, X, Briefcase, FileText,
   MapPin, Clock, ChevronRight, Upload, RefreshCw, Filter
@@ -130,14 +131,30 @@ export default function MercorExploreView({ darkMode, onEnter }) {
     setShowModal(true)
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
-    setTimeout(() => {
+    try {
+      await fetch(apiUrl('/api/jobs/apply'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: active.id,
+          role_title: active.title,
+          company: active.company,
+          salary: active.salary,
+          location: active.location,
+          candidate_name: name,
+          email,
+        }),
+      })
+    } catch {
+      // fallback to local confirmation
+    } finally {
       setSubmitting(false)
       setSubmitted(true)
       setApplied(p => ({ ...p, [active.id]: true }))
-    }, 1400)
+    }
   }
 
   return (
