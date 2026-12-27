@@ -8,86 +8,45 @@ import {
   BarChart3, Brain, Layers, Check
 } from 'lucide-react'
 
-const CANDIDATES = [
-  {
-    id: 'cand-1',
-    name: 'Rohan Sharma',
-    role: 'Lead GenAI Engineer',
-    location: 'Delhi, India',
-    matchPct: 96.4,
-    skills: ['Python', 'PyTorch', 'FastAPI', 'Ray', 'CUDA'],
-    column: 'TruGen Interviewed',
-    metrics: { skillSim: 98, cultFit: 94, projRel: 96 }
-  },
-  {
-    id: 'cand-2',
-    name: 'Priya Patel',
-    role: 'Senior Full Stack AI Developer',
-    location: 'Bangalore, India',
-    matchPct: 94.2,
-    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'Kafka'],
-    column: 'AI Shortlisted',
-    metrics: { skillSim: 95, cultFit: 92, projRel: 94 }
-  },
-  {
-    id: 'cand-3',
-    name: 'Arjun Mehta',
-    role: 'Distributed Systems & MLOps Lead',
-    location: 'Pune, India',
-    matchPct: 92.8,
-    skills: ['Python', 'Docker', 'Kubernetes', 'Triton', 'Kafka'],
-    column: 'Hired',
-    metrics: { skillSim: 92, cultFit: 95, projRel: 91 }
-  },
-  {
-    id: 'cand-4',
-    name: 'Ananya Deshmukh',
-    role: 'Computer Vision AI Researcher',
-    location: 'Hyderabad, India',
-    matchPct: 89.5,
-    skills: ['Python', 'PyTorch', 'OpenCV', 'ONNX'],
-    column: 'Discovered',
-    metrics: { skillSim: 88, cultFit: 90, projRel: 89 }
-  }
-]
-
 const KANBAN_COLS = ['Discovered', 'AI Shortlisted', 'TruGen Interviewed', 'Hired']
 
 export default function RecruiterStudio({ darkMode }) {
-  const { activeCandidate, verifications } = useProfile()
-  const [searchQuery, setSearchQuery] = useState('Seeking Senior GenAI Engineer with Python, FastAPI, CUDA & distributed LLM experience')
+  const { userId, activeCandidate, verifications } = useProfile()
+  const [jobDraft, setJobDraft] = useState({ title: '', company: '', location: '', skills: '', description: '' })
+  const [jobStatus, setJobStatus] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [isSearching, setIsSearching] = useState(false)
-  const [candidateList, setCandidateList] = useState(CANDIDATES)
+  const [candidateList, setCandidateList] = useState([])
   const [stageError, setStageError] = useState('')
 
   useEffect(() => {
-    fetch(apiUrl('/api/recruiter/candidates'))
+    fetch(apiUrl(`/api/recruiter/candidates?owner_id=${encodeURIComponent(userId)}`))
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
-        if (Array.isArray(data?.candidates) && data.candidates.length > 0) {
+        if (Array.isArray(data?.candidates)) {
           setCandidateList(
             data.candidates.map(c => ({
               id: c.id,
               name: c.name,
               role: c.role,
               location: c.location,
-              matchPct: c.match ?? 92,
+              matchPct: c.match,
               skills: c.skills || [],
               column: c.stage || 'Discovered',
-              metrics: { skillSim: c.talentScore ?? 90, cultFit: 92, projRel: 91 },
+              metrics: { skillSim: c.match },
             }))
           )
         }
       })
       .catch(() => {})
-  }, [])
+  }, [userId])
 
   const G = darkMode
 
   const handleRunVectorSearch = async () => {
     setIsSearching(true)
     try {
-      const r = await fetch(apiUrl('/api/recruiter/candidates'))
+      const r = await fetch(apiUrl(`/api/recruiter/candidates?owner_id=${encodeURIComponent(userId)}`))
       if (r.ok) {
         const data = await r.json()
         const q = searchQuery.toLowerCase()
@@ -99,10 +58,10 @@ export default function RecruiterStudio({ darkMode }) {
                 name: c.name,
                 role: c.role,
                 location: c.location,
-                matchPct: c.match ?? 92,
+                matchPct: c.match,
                 skills: c.skills || [],
                 column: c.stage || 'Discovered',
-                metrics: { skillSim: c.talentScore ?? 90, cultFit: 92, projRel: 91 },
+                metrics: { skillSim: c.match },
               }))
               .sort((a, b) => {
                 const aHit = a.skills.some(s => q.includes(s.toLowerCase())) ? 1 : 0
@@ -122,7 +81,7 @@ export default function RecruiterStudio({ darkMode }) {
   const moveCandidateColumn = async (candId, nextCol) => {
     setStageError('')
     try {
-      const response = await fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage`), {
+      const response = await fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage?owner_id=${encodeURIComponent(userId)}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ stage: nextCol }),
@@ -132,9 +91,33 @@ export default function RecruiterStudio({ darkMode }) {
     } catch { setStageError('Stage update failed. Please retry.') }
   }
 
+  const publishJob = async (event) => {
+    event.preventDefault()
+    setJobStatus('')
+    try {
+      const response = await fetch(apiUrl('/api/jobs'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...jobDraft, owner_id: userId, skills: jobDraft.skills.split(',').map(skill => skill.trim()).filter(Boolean) }),
+      })
+      if (!response.ok) throw new Error('Job could not be published')
+      setJobDraft({ title: '', company: '', location: '', skills: '', description: '' })
+      setJobStatus('Job published. It is now available in the job board.')
+    } catch { setJobStatus('Job could not be published. Please retry.') }
+  }
+
   return (
     <div className="view-enter space-y-6">
       {stageError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{stageError}</p>}
+      <form onSubmit={publishJob} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <h2 className="text-lg font-bold text-slate-900">Publish a job</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {['title', 'company', 'location', 'skills'].map(field => <input key={field} aria-label={field} required={field !== 'skills'} value={jobDraft[field]} onChange={event => setJobDraft(current => ({ ...current, [field]: event.target.value }))} placeholder={field === 'skills' ? 'Skills, separated by commas' : field[0].toUpperCase() + field.slice(1)} className="rounded-lg border border-slate-300 p-2 text-sm" />)}
+        </div>
+        <textarea aria-label="Job description" value={jobDraft.description} onChange={event => setJobDraft(current => ({ ...current, description: event.target.value }))} placeholder="Job description" className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
+        <button type="submit" className="btn-indigo rounded-lg px-4 py-2 text-sm">Publish job</button>
+        {jobStatus && <p role="status" className="text-sm text-slate-700">{jobStatus}</p>}
+      </form>
       {/* ── NATURAL LANGUAGE SEARCH BAR & VECTOR BUTTON (Checklist Req) ── */}
       <div className={`p-6 rounded-2xl border transition-all ${
         G ? 'bg-[#0f172a] text-white border-white/10 shadow-xl' : 'bg-white text-slate-900 border-slate-200 shadow-md'
@@ -142,10 +125,10 @@ export default function RecruiterStudio({ darkMode }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-bold text-indigo-400 whitespace-nowrap">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" /> HNSW Cosine Vector Search Engine
+              <Sparkles className="h-3.5 w-3.5 shrink-0" /> Candidate search
             </span>
             <span className="text-xs font-bold text-emerald-500 whitespace-nowrap">
-              ✓ Matches Core Stack: Python, React, Kafka
+              {candidateList.length} applicants
             </span>
           </div>
 
@@ -211,7 +194,7 @@ export default function RecruiterStudio({ darkMode }) {
                     {cand.name.split(' ').map(n=>n[0]).join('')}
                   </div>
                   <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-400">
-                    ⚡ {cand.matchPct}% Match
+                    {cand.matchPct === null ? 'Skills unavailable' : `${cand.matchPct}% skills matched`}
                   </span>
                 </div>
 
@@ -220,20 +203,12 @@ export default function RecruiterStudio({ darkMode }) {
                 <p className={`text-[11px] ${G ? 'text-slate-400' : 'text-slate-500'}`}>{cand.location}</p>
 
                 {/* Match Breakdown Sub-metrics */}
-                <div className={`mt-3 pt-3 border-t grid grid-cols-3 gap-1 text-center text-[10px] ${
+                <div className={`mt-3 pt-3 border-t text-center text-[10px] ${
                   G ? 'border-white/10' : 'border-slate-200'
                 }`}>
                   <div>
-                    <div className="text-slate-400">Skill Sim</div>
-                    <div className="font-bold text-indigo-400">{cand.metrics.skillSim}%</div>
-                  </div>
-                  <div>
-                    <div className="text-slate-400">Cult Fit</div>
-                    <div className="font-bold text-emerald-400">{cand.metrics.cultFit}%</div>
-                  </div>
-                  <div>
-                    <div className="text-slate-400">Proj Rel</div>
-                    <div className="font-bold text-purple-400">{cand.metrics.projRel}%</div>
+                    <div className="text-slate-400">Skill overlap</div>
+                    <div className="font-bold text-indigo-400">{cand.matchPct === null ? '—' : `${cand.matchPct}%`}</div>
                   </div>
                 </div>
               </div>

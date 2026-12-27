@@ -45,7 +45,8 @@ const RULES = [
 export default function TruGenInterview({ onEnter, candidateName: propName, jobRole: propRole }) {
   const { activeCandidate } = useProfile()
   const candidateName = propName || activeCandidate.name || 'Demo Candidate'
-  const jobRole       = propRole || activeCandidate.role || 'Senior Full-Stack Engineer'
+  const jobRole       = propRole || window.sessionStorage.getItem('talentiq_assessment_job_role') || activeCandidate.role || 'Software Engineer'
+  const jobId = window.sessionStorage.getItem('talentiq_assessment_job_id')
 
   const [phase, setPhase]         = useState('precheck') // 'precheck'|'interview'|'done'
   const [checks, setChecks]       = useState({})
@@ -183,7 +184,7 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
     try {
       const response = await fetch(`${API_BASE}/start`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidate_name: candidateName, job_role: jobRole, candidate_id: ACTIVE_UID }),
+        body: JSON.stringify({ candidate_name: candidateName, job_role: jobRole, candidate_id: ACTIVE_UID, job_id: jobId }),
       })
       if (!response.ok) throw new Error('Interview could not start')
       const data = await response.json()
@@ -219,7 +220,7 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
     try {
       const response = await fetch(`${API_BASE}/evaluate`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ interview_id: interviewId, candidate_id: ACTIVE_UID, candidate_name: candidateName, job_role: jobRole, transcript: turns }),
+        body: JSON.stringify({ interview_id: interviewId, candidate_id: ACTIVE_UID, candidate_name: candidateName, job_role: jobRole, job_id: jobId, transcript: turns }),
       })
       if (!response.ok) throw new Error('Interview could not be saved')
       const data = await response.json()

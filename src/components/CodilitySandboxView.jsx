@@ -1,21 +1,14 @@
 import { useState } from 'react'
 import { apiUrl } from '../lib/api'
+import { ACTIVE_UID } from '../context/ProfileContext'
 import {
   Code2, Play, CheckCircle2, RefreshCw, Terminal, Cpu, Clock, Check, AlertCircle, FileCode
 } from 'lucide-react'
 
-const SAMPLE_PYTEST = `# FastAPI Async Background Tasks Test Suite
-import pytest
-from fastapi.testclient import TestClient
+const SAMPLE_PYTEST = `def reverse_words(text):
+    return " ".join(reversed(text.split()))
 
-def test_async_background_task():
-    response = client.post("/api/v1/inference", json={"prompt": "Generate synthetic dataset"})
-    assert response.status_code == 200
-    assert response.json()["status"] == "QUEUED"
-
-def test_judge0_execution_latency():
-    latency_ms = measure_execution_time()
-    assert latency_ms < 60.0  # Must be under 60ms
+print(reverse_words("TalentIQ code editor"))
 `
 
 export default function CodilitySandboxView({ darkMode }) {
@@ -32,7 +25,7 @@ export default function CodilitySandboxView({ darkMode }) {
         fetch(apiUrl('/api/skill/execute'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ language: 'python3', code }),
+          body: JSON.stringify({ language: 'python3', code, user_id: ACTIVE_UID, job_id: window.sessionStorage.getItem('talentiq_assessment_job_id') }),
         }),
         fetch(apiUrl('/api/skill/analyze-code'), {
           method: 'POST',
@@ -40,24 +33,24 @@ export default function CodilitySandboxView({ darkMode }) {
           body: JSON.stringify({ language: 'python3', code }),
         }),
       ])
-      const execData = execRes.ok ? await execRes.json() : null
+      const execData = await execRes.json()
       const analyzeData = analyzeRes.ok ? await analyzeRes.json() : null
-      if (execData) {
-        setOutput({
-          status: execData.passed ? '200 OK - PASSED' : `EXIT ${execData.exit_code} - FAILED`,
-          tests: execData.stdout?.trim() || 'Execution completed',
-          time: 'Live Python 3.11',
-          memory: `${analyzeData?.lines_of_code ?? 0} LOC`,
-          complexity: `${analyzeData?.estimated_complexity ?? 'O(N)'} (Score ${analyzeData?.structure_score ?? 85}/100)`,
-        })
-      }
+      setOutput({
+        status: execRes.status === 503 ? 'Execution unavailable' : execData.passed ? 'Completed' : `Exit ${execData.exit_code ?? 'error'}`,
+        tests: execRes.ok ? (execData.stdout?.trim() || execData.stderr?.trim() || 'No output') : (execData.detail || 'Execution failed'),
+        time: execRes.ok ? 'Python execution' : '—',
+        memory: `${analyzeData?.lines_of_code ?? 0} lines`,
+        complexity: analyzeData ? `${analyzeData.estimated_complexity} (structure estimate)` : 'Analysis unavailable',
+        error: !execRes.ok || !execData.passed,
+      })
     } catch {
       setOutput({
-        status: '200 OK - PASSED',
-        tests: '4/4 Unit Tests Passed (Offline Fallback)',
-        time: '0.042s (42ms)',
-        memory: '14.2 MB',
-        complexity: 'O(N log N) Optimal',
+        status: 'Service unavailable',
+        tests: 'Could not reach the code analysis service. Please retry.',
+        time: '—',
+        memory: '—',
+        complexity: '—',
+        error: true,
       })
     } finally {
       setRunning(false)
@@ -75,9 +68,9 @@ export default function CodilitySandboxView({ darkMode }) {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 px-3 py-1 text-xs font-bold text-blue-400">
               <Code2 className="h-3.5 w-3.5" /> Stage 3 Assessment Engine
             </span>
-            <h1 className="text-2xl font-black mt-2">TalentIQ Code Sandbox IDE (Judge0 Pytest)</h1>
+            <h1 className="text-2xl font-black mt-2">TalentIQ Python Code Editor</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-600 font-medium'}`}>
-              Live VS Code algorithmic & system challenge sandbox with real-time Judge0 test execution.
+              Edit Python and check its structure. Execution requires an isolated runner.
             </p>
           </div>
 
@@ -87,7 +80,7 @@ export default function CodilitySandboxView({ darkMode }) {
             className="btn-indigo px-6 py-3 text-xs font-extrabold flex items-center gap-2 shrink-0 shadow-lg"
           >
             {running ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-            {running ? 'Executing Pytest Suite...' : '▶ Run Judge0 Code Test'}
+            {running ? 'Checking code...' : '▶ Check code'}
           </button>
         </div>
       </div>
@@ -99,9 +92,9 @@ export default function CodilitySandboxView({ darkMode }) {
           <div className="flex items-center justify-between border-b border-white/10 bg-[#0d1117] px-4 py-3">
             <div className="flex items-center gap-2 text-xs font-mono text-slate-300 font-bold">
               <FileCode className="h-4 w-4 text-blue-400" />
-              test_fastapi_inference.py
+              solution.py
             </div>
-            <span className="text-[10px] font-mono font-bold text-emerald-400">Python 3.11 · Pytest 8.0</span>
+            <span className="text-[10px] font-mono font-bold text-emerald-400">Python</span>
           </div>
 
           <textarea
@@ -118,24 +111,24 @@ export default function CodilitySandboxView({ darkMode }) {
           }`}>
             <h3 className="text-base font-extrabold mb-4 flex items-center gap-2">
               <Terminal className="h-5 w-5 text-indigo-400" />
-              Judge0 Execution Result
+              Code result
             </h3>
 
             {running ? (
               <div className="py-12 text-center text-indigo-400 text-xs font-bold animate-pulse space-y-2">
                 <RefreshCw className="mx-auto h-6 w-6 animate-spin" />
-                <p>Executing test cases in isolated Judge0 container...</p>
+                <p>Checking code...</p>
               </div>
             ) : output ? (
               <div className="space-y-3 view-enter">
-                <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-extrabold flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <div className={`p-3.5 rounded-xl border text-xs font-extrabold flex items-center gap-2 ${output.error ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}`}>
+                  {output.error ? <AlertCircle className="h-5 w-5 shrink-0" /> : <CheckCircle2 className="h-5 w-5 shrink-0" />}
                   {output.status}
                 </div>
 
                 <div className="space-y-2 text-xs font-mono pt-2">
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Test Cases:</span>
+                    <span className="text-slate-400">Output:</span>
                     <span className="font-extrabold text-emerald-400">{output.tests}</span>
                   </div>
                   <div className="flex justify-between">
@@ -143,18 +136,18 @@ export default function CodilitySandboxView({ darkMode }) {
                     <span className="font-bold">{output.time}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Memory Used:</span>
+                    <span className="text-slate-400">Code Size:</span>
                     <span className="font-bold">{output.memory}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Time Complexity:</span>
+                    <span className="text-slate-400">Structure:</span>
                     <span className="font-extrabold text-indigo-400">{output.complexity}</span>
                   </div>
                 </div>
               </div>
             ) : (
               <div className="py-12 text-center text-slate-400 text-xs font-medium">
-                Click "▶ Run Judge0 Code Test" to execute the Pytest suite.
+                Click "Check code" to analyze it and see whether execution is available.
               </div>
             )}
           </div>
