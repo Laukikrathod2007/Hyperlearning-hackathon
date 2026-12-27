@@ -38,6 +38,7 @@ from services.platform_service import (
     get_hackathon_pipeline,
     analyze_pitch_deck,
     list_jobs,
+    create_job,
     apply_for_job,
     list_applications,
     run_swarm_deliberation,
@@ -407,6 +408,8 @@ async def trugen_evaluate(body: TruGenEvaluateRequest):
         raise HTTPException(status_code=422, detail="Interview transcript has no candidate answers")
     report = evaluate_interview(body.transcript, body.behavioral_signals, body.job_role, body.candidate_name)
     saved = save_interview(body.interview_id, body.candidate_id, body.job_id, body.transcript, body.behavioral_signals, report, body.job_role)
+    if body.job_id and isinstance(report.get("overall_score"), (int, float)) and not report.get("groq_fallback_used"):
+        record_verification_result(body.candidate_id, "interview", body.job_id, report["overall_score"], True, "Server-evaluated interview", body.job_id)
     return {"report": report, "saved": saved}
 
 @app.get("/api/trugen/interviews/{interview_id}", tags=["TruGen Interview"])
@@ -430,6 +433,8 @@ class ProjectAnalyzeRequest(BaseModel):
 class CodeExecuteRequest(BaseModel):
     language: str = "python3"
     code: str = ""
+    user_id: Optional[str] = None
+    job_id: Optional[str] = None
 
 class StageUpdateRequest(BaseModel):
     stage: Literal["Discovered", "AI Shortlisted", "TruGen Interviewed", "Hired"]
@@ -456,7 +461,11 @@ async def api_skill_analyze_project(body: ProjectAnalyzeRequest):
 
 @app.post("/api/skill/execute", tags=["Skill Verification"])
 async def api_skill_execute(body: CodeExecuteRequest):
-    return execute_sandbox_code(body.language, body.code)
+    result = execute_sandbox_code(body.language, body.code)
+    if body.user_id and body.job_id and result.get("runner") == "docker":
+        from services.local_profile_store import save_code_run
+        save_code_run(body.user_id, body.job_id, result)
+    return result
 
 @app.post("/api/skill/analyze-code", tags=["Skill Verification"])
 async def api_skill_analyze_code(body: CodeExecuteRequest):
@@ -467,12 +476,12 @@ async def api_fraud_analyze(username: str):
     return get_fraud_forensics(username)
 
 @app.get("/api/recruiter/candidates", tags=["Recruiter Studio"])
-async def api_recruiter_candidates():
-    return {"candidates": list_recruiter_candidates()}
+async def api_recruiter_candidates(owner_id: str = "demo-user-01"):
+    return {"candidates": list_recruiter_candidates(owner_id)}
 
 @app.patch("/api/recruiter/candidates/{candidate_id}/stage", tags=["Recruiter Studio"])
-async def api_recruiter_stage(candidate_id: str, body: StageUpdateRequest):
-    updated = update_candidate_stage(candidate_id, body.stage)
+async def api_recruiter_stage(candidate_id: str, body: StageUpdateRequest, owner_id: str = "demo-user-01"):
+    updated = update_candidate_stage(candidate_id, body.stage, owner_id)
     return {"success": bool(updated), "candidate": updated}
 
 @app.get("/api/hackathon/pipeline", tags=["Hackathon Pipeline"])
@@ -512,9 +521,24 @@ class JobApplyRequest(BaseModel):
     email: str = "candidate@example.com"
     user_id: str = "demo-user-01"
 
+class JobCreateRequest(BaseModel):
+    owner_id: str
+    title: str = Field(min_length=3)
+    company: str = Field(min_length=2)
+    location: str = Field(min_length=2)
+    mode: str = "On-site"
+    salary: str = "Not specified"
+    category: str = "Software"
+    skills: list[str] = Field(default_factory=list)
+    description: str = ""
+
 @app.get("/api/jobs", tags=["Jobs & Applications"])
 async def api_list_jobs():
     return {"jobs": list_jobs()}
+
+@app.post("/api/jobs", tags=["Jobs & Applications"])
+async def api_create_job(body: JobCreateRequest):
+    return {"job": create_job(body.owner_id, body.title, body.company, body.location, body.mode, body.salary, body.category, body.skills, body.description)}
 
 @app.post("/api/jobs/apply", tags=["Jobs & Applications"])
 async def api_apply_job(body: JobApplyRequest):

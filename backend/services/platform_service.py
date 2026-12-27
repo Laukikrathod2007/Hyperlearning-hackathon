@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+import uuid
 
 import httpx
 
@@ -17,7 +19,6 @@ from fastapi import HTTPException
 from services.github_service import get_profile_data as fetch_github_profile
 from services import local_profile_store
 
-_APP_SEQ = 1000
 
 MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
     "python": [
@@ -136,53 +137,6 @@ MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
     ],
 }
 
-_CANDIDATES: list[dict[str, Any]] = [
-    {
-        "id": "cand-1",
-        "name": "Rohan Sharma",
-        "role": "Lead GenAI Engineer",
-        "location": "Delhi, India",
-        "match": 96,
-        "salary": "₹32 LPA",
-        "stage": "AI Shortlisted",
-        "skills": ["PyTorch", "FastAPI", "React", "LangChain"],
-        "talentScore": 94,
-    },
-    {
-        "id": "cand-2",
-        "name": "Ananya Iyer",
-        "role": "Senior Distributed Systems Engineer",
-        "location": "Bangalore, India",
-        "match": 93,
-        "salary": "₹38 LPA",
-        "stage": "TruGen Interviewed",
-        "skills": ["Go", "Kafka", "Kubernetes", "PostgreSQL"],
-        "talentScore": 91,
-    },
-    {
-        "id": "cand-3",
-        "name": "Vikram Singh",
-        "role": "Full-Stack TypeScript Architect",
-        "location": "Pune, India",
-        "match": 89,
-        "salary": "₹28 LPA",
-        "stage": "Discovered",
-        "skills": ["React", "TypeScript", "Node.js", "GraphQL"],
-        "talentScore": 87,
-    },
-    {
-        "id": "cand-4",
-        "name": "Priya Patel",
-        "role": "MLOps & Cloud Infrastructure Lead",
-        "location": "Hyderabad, India",
-        "match": 92,
-        "salary": "₹35 LPA",
-        "stage": "Hired",
-        "skills": ["AWS", "Terraform", "Docker", "PyTorch"],
-        "talentScore": 92,
-    },
-]
-
 _HACKATHON_LEADERBOARD: list[dict[str, Any]] = [
     {"rank": 1, "team": "NeuralForge", "members": "Arjun M., Sneha R.", "score": 97.2, "location": "Bangalore", "badge": "🥇 Gold Medalist"},
     {"rank": 2, "team": "TalentIQ AI", "members": "Rohan S., Priya P.", "score": 94.8, "location": "Delhi", "badge": "🥈 Silver Medalist"},
@@ -298,7 +252,43 @@ def execute_sandbox_code(language: str, code: str) -> dict[str, Any]:
             detail=f"Unsupported language '{lang}'. Only python3 is supported by the local runner.",
         )
 
+    if len(code.encode("utf-8")) > 64 * 1024:
+        raise HTTPException(status_code=413, detail="Code exceeds the 64 KB limit")
+
     is_prod = os.getenv("APP_ENV", "development").strip().lower() == "production"
+    docker_enabled = os.getenv("ALLOW_DOCKER_CODE_EXEC", "false" if is_prod else "true").strip().lower() in ("1", "true", "yes")
+    if docker_enabled and shutil.which("docker"):
+        container_name = f"talentiq-code-{uuid.uuid4().hex}"
+        wrapper = (
+            "import sys,traceback\n"
+            "class Limited:\n"
+            " def __init__(self,stream,limit): self.stream,self.remaining=stream,limit\n"
+            " def write(self,text):\n"
+            "  chunk=text[:self.remaining]; self.stream.write(chunk); self.remaining-=len(chunk); return len(text)\n"
+            " def flush(self): self.stream.flush()\n"
+            "sys.stdout=Limited(sys.stdout,4000); sys.stderr=Limited(sys.stderr,2000)\n"
+            "try: exec(compile(sys.stdin.read(),'<submission>','exec'),{'__name__':'__main__'})\n"
+            "except BaseException:\n"
+            " traceback.print_exc(); sys.exit(1)\n"
+        )
+        command = [
+            "docker", "run", "--rm", "--pull", "never", "--name", container_name,
+            "--network", "none", "--read-only", "--memory", "128m", "--cpus", "0.5",
+            "--pids-limit", "32", "--user", "65534:65534", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges", "--tmpfs", "/tmp:rw,nosuid,noexec,size=16m",
+            "-i", "python:3.11-slim", "python", "-I", "-c", wrapper,
+        ]
+        try:
+            proc = subprocess.run(command, input=code, capture_output=True, text=True, timeout=8)
+            docker_unavailable = proc.returncode == 125 or "docker api" in proc.stderr.lower() or "docker daemon" in proc.stderr.lower()
+            if not docker_unavailable:
+                return {"language": "python3", "exit_code": proc.returncode, "stdout": proc.stdout[:4000], "stderr": proc.stderr[:2000], "passed": proc.returncode == 0, "runner": "docker"}
+        except subprocess.TimeoutExpired:
+            try:
+                subprocess.run(["docker", "rm", "-f", container_name], capture_output=True, timeout=3)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            return {"language": "python3", "exit_code": 124, "stdout": "", "stderr": "Execution timed out.", "passed": False, "runner": "docker"}
     allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "false").strip().lower() in ("1", "true", "yes")
     if is_prod or not allow_local:
         raise HTTPException(
@@ -402,13 +392,12 @@ def get_fraud_forensics(username: str) -> dict[str, Any]:
     }
 
 
-def list_recruiter_candidates() -> list[dict[str, Any]]:
-    stages = local_profile_store.get_candidate_stages()
-    return [{**candidate, "stage": stages.get(candidate["id"], candidate["stage"])} for candidate in _CANDIDATES]
+def list_recruiter_candidates(owner_id: str = "demo-user-01") -> list[dict[str, Any]]:
+    return local_profile_store.get_recruiter_candidates(owner_id)
 
 
-def update_candidate_stage(candidate_id: str, stage: str) -> dict[str, Any] | None:
-    for c in list_recruiter_candidates():
+def update_candidate_stage(candidate_id: str, stage: str, owner_id: str = "demo-user-01") -> dict[str, Any] | None:
+    for c in list_recruiter_candidates(owner_id):
         if c["id"] == candidate_id:
             local_profile_store.save_candidate_stage(candidate_id, stage)
             return {**c, "stage": stage}
@@ -476,67 +465,21 @@ def analyze_pitch_deck(deck_name: str, file_size: int = 0, extracted_text: str =
     }
 
 
-_JOBS: list[dict[str, Any]] = [
-    {
-        "id": "job-1",
-        "title": "Lead GenAI & LLM Systems Engineer",
-        "company": "TalentIQ Core Lab",
-        "location": "Bangalore",
-        "mode": "Hybrid",
-        "salary": "₹32 – ₹45 LPA",
-        "category": "ML, Data & AI",
-        "skills": ["PyTorch", "FastAPI", "vLLM", "RAG", "CUDA"],
-        "match": 96,
-    },
-    {
-        "id": "job-2",
-        "title": "Senior Full Stack Engineer (React + FastAPI)",
-        "company": "FinTech AI Systems India",
-        "location": "Mumbai",
-        "mode": "Remote",
-        "salary": "₹24 – ₹34 LPA",
-        "category": "Full Stack",
-        "skills": ["React", "TypeScript", "Python", "PostgreSQL"],
-        "match": 93,
-    },
-    {
-        "id": "job-3",
-        "title": "Backend Engineer (Python / Kafka / Distributed)",
-        "company": "CloudScale Infrastructure",
-        "location": "Pune",
-        "mode": "Hybrid",
-        "salary": "₹20 – ₹30 LPA",
-        "category": "Backend",
-        "skills": ["Python", "FastAPI", "Kafka", "Docker", "Redis"],
-        "match": 91,
-    },
-]
-
-_APPLICATIONS: list[dict[str, Any]] = [
-    {
-        "id": "APP-2026-8941",
-        "role": "Lead GenAI & LLM Systems Engineer",
-        "company": "TalentIQ Core Lab",
-        "location": "Bangalore, India · Hybrid",
-        "salary": "₹32 LPA",
-        "appliedDate": "July 24, 2026",
-        "status": "Interview Scheduled",
-        "statusColor": "indigo",
-        "hash": "a7f3b2c8d9e1f4a6b5c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8",
-        "stages": [
-            {"name": "Application Submitted", "status": "done", "date": "Jul 24 · 10:30 AM", "detail": "Resume & profile verified"},
-            {"name": "FraudGuard Identity Screen", "status": "done", "date": "Jul 24 · 10:32 AM", "detail": "98% Authentic — 0% code dump risk"},
-            {"name": "TruGen AI Video Interview", "status": "done", "date": "Jul 24 · 11:15 AM", "detail": "Score 94/100 · Gaze 98.4% stable"},
-            {"name": "Judge0 Coding Assessment", "status": "done", "date": "Jul 24 · 2:45 PM", "detail": "4/4 tests passed · O(N log N)"},
-            {"name": "Manager Technical Interview", "status": "current", "date": "Scheduled: Jul 26", "detail": "AI Swarm consensus 94/100"},
-            {"name": "Offer Letter Generation", "status": "pending", "date": "Pending stage 5", "detail": "Estimated ₹32 LPA package"},
-        ],
-    },
-]
-
-
 def list_jobs() -> list[dict[str, Any]]:
-    return list(_JOBS)
+    return local_profile_store.get_jobs()
+
+
+def create_job(owner_id: str, title: str, company: str, location: str, mode: str, salary: str, category: str, skills: list[str], description: str) -> dict[str, Any]:
+    return local_profile_store.add_job(owner_id, {
+        "title": title,
+        "company": company,
+        "location": location,
+        "mode": mode,
+        "salary": salary,
+        "category": category,
+        "skills": skills,
+        "description": description,
+    })
 
 
 def apply_for_job(job_id: str, role_title: str, company: str, salary: str, location: str, candidate_name: str, email: str, user_id: str = "demo-user-01") -> dict[str, Any]:
@@ -554,11 +497,11 @@ def apply_for_job(job_id: str, role_title: str, company: str, salary: str, locat
         "hash": digest,
         "stages": [
             {"name": "Application Submitted", "status": "done", "date": "Just now", "detail": f"Submitted by {candidate_name}"},
-            {"name": "FraudGuard Identity Screen", "status": "current", "date": "Queued", "detail": "Verifying commit & identity hash"},
-            {"name": "TruGen AI Video Interview", "status": "pending", "date": "Pending", "detail": "Awaiting identity screen"},
-            {"name": "Code Assessment", "status": "pending", "date": "Pending", "detail": "Awaiting interview"},
-            {"name": "Manager Technical Interview", "status": "pending", "date": "Pending", "detail": "Awaiting assessment"},
-            {"name": "Offer Letter Generation", "status": "pending", "date": "Pending", "detail": f"Target {salary}"},
+            {"name": "FraudGuard Identity Screen", "status": "pending", "date": "Pending", "detail": "Not started"},
+            {"name": "Interview", "status": "pending", "date": "Pending", "detail": "Not started"},
+            {"name": "Code Exercise", "status": "pending", "date": "Pending", "detail": "Not started"},
+            {"name": "Manager Technical Interview", "status": "pending", "date": "Pending", "detail": "Not scheduled"},
+            {"name": "Offer Letter Generation", "status": "pending", "date": "Pending", "detail": "Not started"},
         ],
     }
     return local_profile_store.add_application(user_id, job_id, record)
@@ -570,35 +513,20 @@ def list_applications(user_id: str = "demo-user-01") -> list[dict[str, Any]]:
 
 def run_swarm_deliberation(candidate_name: str = "Rohan Sharma", user_id: str = "demo-user-01") -> dict[str, Any]:
     records = get_verification_results(user_id)["records"]
-    mcq_scores = [r["score"] for r in records if r["kind"] == "mcq"]
-    code_scores = [r["score"] for r in records if r["kind"] == "code"]
-    interview_scores = [r["score"] for r in records if r["kind"] == "interview"]
-
-    code_score = round(sum(code_scores) / len(code_scores)) if code_scores else 93
-    interview_score = round(sum(interview_scores) / len(interview_scores)) if interview_scores else 94
-    mcq_avg = round(sum(mcq_scores) / len(mcq_scores)) if mcq_scores else 91
-    fraud_score = 97
-    consensus = round((fraud_score * 0.25) + (code_score * 0.30) + (interview_score * 0.25) + (mcq_avg * 0.20))
-
+    scores = [record["score"] for record in records if record["kind"] in {"mcq", "code", "interview"}]
     return {
         "candidate_name": candidate_name,
         "user_id": user_id,
         "records_used": len(records),
-        "consensus_score": consensus,
-        "recommendation": "STRONG HIRE" if consensus >= 85 else ("HIRE" if consensus >= 70 else "REVIEW"),
-        "agents": [
-            {"id": "fraud", "name": "Fraud Guard Agent", "score": fraud_score, "verdict": "SHA-256 Merkle & Git event integrity verified"},
-            {"id": "code", "name": "Code Inspector Agent", "score": code_score, "verdict": f"{'Live sandbox avg' if code_scores else 'Baseline estimate'}: {code_score}/100"},
-            {"id": "trugen", "name": "TruGen Interview Agent", "score": interview_score, "verdict": f"{'Live interview score' if interview_scores else 'Baseline estimate'}: {interview_score}/100"},
-            {"id": "ppt", "name": "Skill / Deck Evaluator Agent", "score": mcq_avg, "verdict": f"{'Verified MCQ avg' if mcq_scores else 'Baseline estimate'}: {mcq_avg}/100"},
-        ],
+        "consensus_score": round(sum(scores) / len(scores)) if scores else None,
+        "recommendation": "PENDING REVIEW",
+        "agents": [{"id": record["kind"], "name": record["kind"].upper(), "score": record["score"], "verdict": record["detail"]} for record in records if record["kind"] in {"mcq", "code", "interview"}],
     }
 
 
-_VERIFICATION_RESULTS: dict[str, dict[str, Any]] = {}
 
 
-def record_verification_result(user_id: str, kind: str, skill: str, score: float, passed: bool, detail: str = "") -> dict[str, Any]:
+def record_verification_result(user_id: str, kind: str, skill: str, score: float, passed: bool, detail: str = "", job_id: str | None = None) -> dict[str, Any]:
     uid = (user_id or "demo-user-01").strip()
     entry = {
         "kind": kind,
@@ -606,6 +534,7 @@ def record_verification_result(user_id: str, kind: str, skill: str, score: float
         "score": round(float(score), 1),
         "passed": bool(passed),
         "detail": detail,
+        "job_id": job_id,
         "recorded_at": datetime.now(timezone.utc).isoformat(),
     }
     local_profile_store.upsert_verification(uid, entry)
