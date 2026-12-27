@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   CheckCircle2, AlertCircle, Loader2, Camera, Mic, Wifi,
   Monitor, Shield, Clock, Video, ArrowRight, LogOut,
@@ -11,7 +13,7 @@ import {
 // ─────────────────────────────────────────────────────────────
 const AGENT_ID  = 'c73935c0-db64-4956-99d5-573d22054f95'
 const EMBED_URL = `https://app.trugen.ai/agent/${AGENT_ID}`
-const API_BASE  = '/api/trugen'
+const API_BASE  = apiUrl('/api/trugen')
 
 const CHECK_ITEMS = [
   { id: 'camera',   label: 'Camera Check',         icon: Camera  },
@@ -39,8 +41,11 @@ const RULES = [
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────
 export default function TruGenInterview({ onEnter, candidateName: propName, jobRole: propRole }) {
-  const candidateName = propName || 'Rahul Sharma'
-  const jobRole       = propRole || 'Senior Full-Stack Engineer'
+  const { activeCandidate, recordVerification } = useProfile()
+  const candidateName = propName || activeCandidate.name || 'Demo Candidate'
+  const jobRole       = propRole || activeCandidate.role || 'Senior Full-Stack Engineer'
+  const candidateSkills = activeCandidate.skills || []
+  const candidateGithub = activeCandidate.githubUsername || ''
 
   const [phase, setPhase]         = useState('precheck') // 'precheck'|'interview'|'done'
   const [checks, setChecks]       = useState({})
@@ -196,7 +201,12 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
     try {
       const r = await fetch(`${API_BASE}/start`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidate_name: candidateName, job_role: jobRole, skills: [] }),
+        body: JSON.stringify({
+          candidate_name: candidateName,
+          job_role: jobRole,
+          github_username: candidateGithub || null,
+          skills: candidateSkills,
+        }),
       })
       if (r.ok) { const d = await r.json(); setInterviewId(d.interview_id || null) }
     } catch {}
@@ -209,8 +219,9 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
     exitFullscreen()
     setSaving(true); setSaveError(null)
     try {
+      let reportScore = null
       if (interviewId) {
-        await fetch(`${API_BASE}/evaluate`, {
+        const res = await fetch(`${API_BASE}/evaluate`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             interview_id: interviewId, candidate_name: candidateName, job_role: jobRole,
@@ -223,11 +234,22 @@ export default function TruGenInterview({ onEnter, candidateName: propName, jobR
             },
           }),
         })
+        if (res.ok) {
+          const d = await res.json()
+          reportScore = d?.report?.overall_score ?? null
+        }
       }
+      recordVerification({
+        kind: 'interview',
+        skill: jobRole,
+        score: typeof reportScore === 'number' ? reportScore : 80,
+        passed: true,
+        detail: `${Math.round(elapsedRef.current)}s session · ${tabCountRef.current} tab switch(es)`,
+      })
     } catch { setSaveError('Report save failed — your responses are still recorded by TruGen.') }
     finally { setSaving(false) }
     setPhase('done')
-  }, [interviewId, candidateName, jobRole, integrityLog])
+  }, [interviewId, candidateName, jobRole, integrityLog, recordVerification])
 
   const exitInterview = () => handleDone()
   const formatTime = (s) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`

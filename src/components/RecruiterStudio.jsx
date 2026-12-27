@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   Search, SlidersHorizontal, UserPlus, Filter, Clock, Users, DollarSign,
   ChevronDown, CheckCircle2, Circle, ArrowRight, ShieldCheck, Sparkles,
@@ -53,6 +54,7 @@ const CANDIDATES = [
 const KANBAN_COLS = ['Discovered', 'AI Shortlisted', 'TruGen Interviewed', 'Hired']
 
 export default function RecruiterStudio({ darkMode }) {
+  const { activeCandidate, verifications } = useProfile()
   const [searchQuery, setSearchQuery] = useState('Seeking Senior GenAI Engineer with Python, FastAPI, CUDA & distributed LLM experience')
   const [isSearching, setIsSearching] = useState(false)
   const [candidateList, setCandidateList] = useState(CANDIDATES)
@@ -132,16 +134,28 @@ export default function RecruiterStudio({ darkMode }) {
         G ? 'bg-[#0f172a] text-white border-white/10 shadow-xl' : 'bg-white text-slate-900 border-slate-200 shadow-md'
       }`}>
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-bold text-indigo-400">
-              <Sparkles className="h-3.5 w-3.5" /> HNSW Cosine Vector Search Engine
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-bold text-indigo-400 whitespace-nowrap">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" /> HNSW Cosine Vector Search Engine
             </span>
-            <span className="text-xs font-bold text-emerald-400">
+            <span className="text-xs font-bold text-emerald-500 whitespace-nowrap">
               ✓ Matches Core Stack: Python, React, Kafka
             </span>
           </div>
 
           <h2 className="text-xl font-black">Recruiter AI Copilot Talent Search</h2>
+
+          {(activeCandidate.name || verifications.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#085c3e]/20 bg-[#e3f5ec] px-3.5 py-2 text-xs text-[#085c3e]">
+              <span className="font-extrabold">Active Profile Synced:</span>
+              <span className="font-bold text-[#0f0f0f]">{activeCandidate.name || 'Demo Candidate'}</span>
+              {verifications.length > 0 && (
+                <span className="rounded-full bg-white border border-[#085c3e]/20 px-2 py-0.5 text-[10px] font-bold">
+                  {verifications.length} live verification(s)
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-3">
             <div className={`relative flex-1 flex items-center rounded-xl border px-3.5 py-3 ${
@@ -149,6 +163,9 @@ export default function RecruiterStudio({ darkMode }) {
             }`}>
               <Search className="h-4 w-4 text-indigo-400 mr-2.5 shrink-0" />
               <input
+                id="recruiter-vector-search"
+                name="searchQuery"
+                aria-label="Candidate vector search query"
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}

@@ -1,17 +1,20 @@
 import { useState } from 'react'
+import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   BarChart2, TrendingUp, BookOpen, Award, Map, Target, Zap,
   Loader2, AlertCircle, Brain, ChevronRight, DollarSign,
   Clock, CheckCircle2, ArrowUp, ExternalLink
 } from 'lucide-react'
 
-const API = '/api'
+const API = apiUrl('/api')
 const glass = 'rounded-2xl border border-white/40 bg-white/55 backdrop-blur-xl shadow-[0_8px_32px_rgba(15,23,42,0.08)]'
 const card  = 'rounded-xl border border-white/50 bg-white/60 p-5'
 const pill  = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-tight'
 
 export default function CareerGuidance() {
-  const [profile, setProfile] = useState(null)
+  const { fusedProfile: sharedProfile, activeCandidate } = useProfile()
+  const [profile, setProfile] = useState(sharedProfile || null)
   const [targetRole, setTargetRole] = useState('Senior Software Engineer')
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -20,17 +23,20 @@ export default function CareerGuidance() {
   const loadProfileAndGuidance = async () => {
     setLoading(true); setError(null)
     try {
-      // Load fused profile from Module 1
-      const pr = await fetch(`${API}/profile/fuse`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sources: [
-            { type: 'resume', data: { name: 'Rahul Sharma', current_role: 'Full-Stack Developer', years_of_experience: 3, location: 'Bangalore', skills: ['React', 'TypeScript', 'Python', 'Docker', 'PostgreSQL'] } },
-          ]
-        }),
-      })
-      const pd = await pr.json()
-      const fp = pd.fused_profile
+      // Use shared Master Profile from ProfileBuilder when available
+      let fp = sharedProfile
+      if (!fp) {
+        const pr = await fetch(`${API}/profile/fuse`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sources: [
+              { type: 'resume', data: { name: activeCandidate.name || 'Demo Candidate', current_role: activeCandidate.role || 'Full-Stack Developer', years_of_experience: 3, location: activeCandidate.location || 'Bangalore', skills: activeCandidate.skills.length ? activeCandidate.skills : ['React', 'TypeScript', 'Python', 'Docker', 'PostgreSQL'] } },
+            ]
+          }),
+        })
+        const pd = await pr.json()
+        fp = pd.fused_profile
+      }
       setProfile(fp)
 
       // Generate career guidance

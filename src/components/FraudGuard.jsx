@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   Shield, CheckCircle2, AlertTriangle, Key, Hash, GitCommit, Search, RefreshCw, XCircle
 } from 'lucide-react'
@@ -29,6 +30,8 @@ const SUMMARY_TABLE = [
 ]
 
 export default function FraudGuard({ darkMode }) {
+  const { activeCandidate } = useProfile()
+  const [targetUser, setTargetUser] = useState(activeCandidate.githubUsername || 'octocat')
   const [verifying, setVerifying] = useState(false)
   const [verified, setVerified] = useState(true)
   const [gpgVerified, setGpgVerified] = useState(true)
@@ -36,20 +39,26 @@ export default function FraudGuard({ darkMode }) {
   const [forensics, setForensics] = useState(null)
 
   useEffect(() => {
-    fetch(apiUrl('/api/fraud/analyze/octocat'))
+    const user = (activeCandidate.githubUsername || 'octocat').trim()
+    setTargetUser(user)
+    fetch(apiUrl(`/api/fraud/analyze/${encodeURIComponent(user)}`))
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
-        if (data?.merkle_root) setForensics(data)
+        if (data?.merkle_root) {
+          setForensics(data)
+          setInputHash(data.merkle_root)
+        }
       })
       .catch(() => {})
-  }, [])
+  }, [activeCandidate.githubUsername])
 
   const G = darkMode
 
   const handleVerify = async () => {
+    const user = (targetUser || 'octocat').trim()
     setVerifying(true)
     try {
-      const r = await fetch(apiUrl('/api/fraud/analyze/octocat'))
+      const r = await fetch(apiUrl(`/api/fraud/analyze/${encodeURIComponent(user)}`))
       if (r.ok) {
         const data = await r.json()
         setForensics(data)
@@ -102,8 +111,27 @@ export default function FraudGuard({ darkMode }) {
             </div>
 
             <p className={`text-xs ${G ? 'text-slate-300' : 'text-slate-600 font-medium'}`}>
-              Trust & Git-Forensics Engine checking commit timestamps, GPG keys, and SHA-256 Merkle receipts for Rohan Sharma.
+              Trust & Git-Forensics Engine checking commit timestamps, GPG keys, and SHA-256 Merkle receipts for <strong>{activeCandidate.name || targetUser}</strong> (@{targetUser}).
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <label htmlFor="fraud-github-user" className="sr-only">GitHub username to verify</label>
+              <input
+                id="fraud-github-user"
+                name="fraudUsername"
+                value={targetUser}
+                onChange={e => setTargetUser(e.target.value)}
+                placeholder="GitHub username"
+                className={`rounded-xl border px-3 py-1.5 text-xs outline-none ${G ? 'border-white/15 bg-white/5 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'}`}
+              />
+              <button
+                type="button"
+                onClick={handleVerify}
+                disabled={verifying}
+                className="rounded-xl bg-[#085c3e] hover:bg-[#0f0f0f] px-3.5 py-1.5 text-xs font-bold text-white transition-colors"
+              >
+                {verifying ? 'Analyzing...' : 'Analyze GitHub'}
+              </button>
+            </div>
 
             <div className="flex flex-wrap justify-center gap-2 sm:justify-start pt-2">
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-bold text-emerald-400">

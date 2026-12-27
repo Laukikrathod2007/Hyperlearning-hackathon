@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   Sparkles, FileText, Github, ShieldCheck, Zap, User, CheckCircle2,
   AlertCircle, Loader2, Layers, Image, Globe, Upload,
@@ -7,7 +9,7 @@ import {
   Star, Link2, Edit3, Eye, Share2
 } from 'lucide-react'
 
-const API = '/api'
+const API = apiUrl('/api')
 const UID = 'demo-user-01'
 
 const glass  = 'rounded-2xl border border-white/40 bg-white/55 backdrop-blur-xl shadow-[0_8px_32px_rgba(15,23,42,0.08)]'
@@ -62,6 +64,7 @@ const SourceCard = ({ source, onRemove }) => {
 }
 
 export default function ProfileBuilder({ onEnter }) {
+  const { setMasterProfile, notify, verifications } = useProfile()
   const [step, setStep] = useState('intake')
   const [sources, setSources] = useState([])
   const [fusedProfile, setFusedProfile] = useState(null)
@@ -85,7 +88,9 @@ export default function ProfileBuilder({ onEnter }) {
         setSources(data.sources.map(s => ({ id: s.id, type: s.type, name: s.name, display: s.display, data: s.display, status: 'ready' })))
         setDbStatus('connected')
         if (data.master_profile?.name?.value) {
-          setFusedProfile({ profile: data.master_profile, skills: data.master_profile.skills || [], profile_completeness: data.completeness || 0, sources_fused: data.sources_connected || 0 })
+          const loaded = { profile: data.master_profile, skills: data.master_profile.skills || [], profile_completeness: data.completeness || 0, sources_fused: data.sources_connected || 0 }
+          setFusedProfile(loaded)
+          setMasterProfile(loaded, data.sources)
           setStep('identity')
         }
       } else {
@@ -141,13 +146,15 @@ export default function ProfileBuilder({ onEnter }) {
       const data = await r.json()
       if (!data.success) throw new Error(data.error || 'Failed')
       setFusedProfile(data.fused_profile)
+      setMasterProfile(data.fused_profile, sources)
+      notify('Master Identity resolved and synced across modules')
       setTimeout(() => setStep('identity'), 1800)
     } catch (e) {
       // fallback: direct fuse
       try {
         const r2 = await fetch(`${API}/profile/fuse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sources: sources.map(s => ({ type: s.type, name: s.name, data: s.data || s.display })) }) })
         const d2 = await r2.json()
-        if (d2.fused_profile) { setFusedProfile(d2.fused_profile); setTimeout(() => setStep('identity'), 1800) }
+        if (d2.fused_profile) { setFusedProfile(d2.fused_profile); setMasterProfile(d2.fused_profile, sources); notify('Master Identity resolved and synced across modules'); setTimeout(() => setStep('identity'), 1800) }
         else throw new Error('No profile')
       } catch (e2) { setError(e2.message); setStep('intake') }
     }
@@ -280,6 +287,17 @@ export default function ProfileBuilder({ onEnter }) {
                   })}
                 </div>
               </div>
+              {verifications.length > 0 && (
+                <div className="rounded-xl border border-emerald-200 bg-[#e3f5ec]/70 p-4 space-y-2">
+                  <h3 className="text-[10px] font-black uppercase tracking-wider text-[#085c3e]">Verified Evidence ({verifications.length})</h3>
+                  {verifications.slice(0, 4).map((v, i) => (
+                    <div key={`${v.kind}-${v.skill}-${i}`} className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#0f0f0f] capitalize">{v.skill} · {v.kind}</span>
+                      <span className={`font-extrabold ${v.passed ? 'text-[#085c3e]' : 'text-amber-600'}`}>{v.score}%</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               <button onClick={()=>setStep('profile')} className="w-full rounded-xl bg-slate-700 py-4 text-sm font-bold text-white shadow-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
                 <Eye className="h-4 w-4"/>View Profile Card
               </button>

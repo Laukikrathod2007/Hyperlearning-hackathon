@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
+import { useProfile } from '../context/ProfileContext'
 import {
   CheckCircle2, Code2, Github, Play, RefreshCw, ShieldCheck,
   Sparkles, Terminal, Award, ExternalLink, AlertCircle, BookOpen
@@ -34,8 +35,22 @@ const DEFAULT_CODE = `def two_sum(nums, target):
 print(two_sum([2, 7, 11, 15], 9))
 `
 
+function renderInlineCode(text) {
+  if (!text || !text.includes('`')) return text
+  return text.split(/(`[^`]+`)/g).map((part, i) =>
+    part.startsWith('`') && part.endsWith('`') ? (
+      <code key={i} className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    )
+  )
+}
+
 export default function SkillVerification({ darkMode }) {
   const G = darkMode
+  const { activeCandidate, recordVerification, verifications } = useProfile()
 
   // ── MCQ State ────────────────────────────────────────────────
   const [selectedSkill, setSelectedSkill] = useState('python')
@@ -46,7 +61,7 @@ export default function SkillVerification({ darkMode }) {
   const [grading, setGrading] = useState(false)
 
   // ── GitHub & Project Analysis State ──────────────────────────
-  const [ghUsername, setGhUsername] = useState('octocat')
+  const [ghUsername, setGhUsername] = useState(activeCandidate.githubUsername || 'octocat')
   const [ghResult, setGhResult] = useState(null)
   const [ghLoading, setGhLoading] = useState(false)
   const [repoUrl, setRepoUrl] = useState('https://github.com/octocat/Hello-World')
@@ -87,7 +102,17 @@ export default function SkillVerification({ darkMode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skill: selectedSkill, answers }),
       })
-      if (r.ok) setGradeResult(await r.json())
+      if (r.ok) {
+        const data = await r.json()
+        setGradeResult(data)
+        recordVerification({
+          kind: 'mcq',
+          skill: selectedSkill,
+          score: data.score_pct,
+          passed: data.score_pct >= 60,
+          detail: `${data.correct}/${data.total} correct`,
+        })
+      }
     } finally {
       setGrading(false)
     }
@@ -134,7 +159,17 @@ export default function SkillVerification({ darkMode }) {
           body: JSON.stringify({ language, code }),
         }),
       ])
-      if (execRes.ok) setExecResult(await execRes.json())
+      if (execRes.ok) {
+        const ex = await execRes.json()
+        setExecResult(ex)
+        recordVerification({
+          kind: 'code',
+          skill: selectedSkill,
+          score: ex.passed ? 100 : 0,
+          passed: Boolean(ex.passed),
+          detail: ex.passed ? 'Live sandbox passed' : `Exit ${ex.exit_code}`,
+        })
+      }
       if (analyzeRes.ok) setCodeAnalysis(await analyzeRes.json())
     } finally {
       setExecLoading(false)
@@ -165,6 +200,11 @@ export default function SkillVerification({ darkMode }) {
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 text-[11px] font-bold text-emerald-600">
                 <Award className="h-3.5 w-3.5" /> Tier: {verifiedTier}
               </span>
+              {verifications.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#e3f5ec] border border-[#085c3e]/20 px-3 py-1 text-[11px] font-bold text-[#085c3e]">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Synced to Profile ({verifications.length})
+                </span>
+              )}
             </div>
             <h1 className="text-2xl font-black tracking-tight mt-2">Skill Verification Arena</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-500'}`}>
@@ -238,7 +278,7 @@ export default function SkillVerification({ darkMode }) {
                       }`}
                     >
                       <p className="text-xs font-bold leading-relaxed">
-                        {qi + 1}. {q.question}
+                        {qi + 1}. {renderInlineCode(q.question)}
                       </p>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {q.options.map((opt, oi) => {
@@ -299,11 +339,13 @@ export default function SkillVerification({ darkMode }) {
           </div>
 
           <div className="space-y-3">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <label htmlFor="sv-github-username" className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
               GitHub Username
             </label>
             <div className="flex gap-2">
               <input
+                id="sv-github-username"
+                name="githubUsername"
                 value={ghUsername}
                 onChange={e => setGhUsername(e.target.value)}
                 placeholder="octocat"
@@ -336,11 +378,13 @@ export default function SkillVerification({ darkMode }) {
           </div>
 
           <div className="space-y-3 pt-2 border-t border-slate-200/60">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <label htmlFor="sv-repo-url" className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
               Repository URL
             </label>
             <div className="flex gap-2">
               <input
+                id="sv-repo-url"
+                name="repoUrl"
                 value={repoUrl}
                 onChange={e => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/user/repo"
@@ -397,6 +441,9 @@ export default function SkillVerification({ darkMode }) {
 
           <div className="flex items-center gap-2">
             <select
+              id="sv-language"
+              name="language"
+              aria-label="Programming language"
               value={language}
               onChange={e => setLanguage(e.target.value)}
               className={`rounded-xl border px-3 py-2 text-xs font-bold outline-none ${
@@ -457,6 +504,9 @@ export default function SkillVerification({ darkMode }) {
                 <span className="text-emerald-400">Live Sandbox</span>
               </div>
               <textarea
+                id="sv-code-editor"
+                name="code"
+                aria-label="Code editor"
                 value={code}
                 onChange={e => setCode(e.target.value)}
                 spellCheck={false}

@@ -15,7 +15,9 @@ import TuringJobCloud     from './components/TuringJobCloud'       // Legacy —
 import CodilitySandboxView from './components/CodilitySandboxView' // Legacy — Code Sandbox
 import ApplicationTracker  from './components/ApplicationTracker'  // Legacy — Applications
 import SkillVerification   from './components/SkillVerification'   // M06 — Skill Verification
-import ErrorBoundary      from './components/ErrorBoundary'
+import CommandPalette      from './components/CommandPalette'
+import ErrorBoundary       from './components/ErrorBoundary'
+import { ProfileProvider } from './context/ProfileContext'
 
 // ═══════════════════════════════════════════════════════════════
 // MODULE ROUTING — Add new modules here only.
@@ -44,39 +46,76 @@ const VIEWS = {
   tracker:   ApplicationTracker,   // Application tracker
 }
 
+const RECRUITER_VIEWS = new Set(['recruiter', 'trugen', 'pitch', 'fraud', 'hackathon', 'swarm'])
+
+function readHashView() {
+  const raw = (window.location.hash || '').replace(/^#\/?/, '')
+  if (raw === 'landing' || !raw) return 'landing'
+  return VIEWS[raw] ? raw : 'landing'
+}
+
 export default function App() {
-  const [activeView, setActiveView] = useState('landing')
-  const [roleMode,   setRoleMode]   = useState('applicant')
+  const [activeView, setActiveView] = useState(readHashView)
+  const [roleMode,   setRoleMode]   = useState(() => (RECRUITER_VIEWS.has(readHashView()) ? 'recruiter' : 'applicant'))
   const [darkMode,   setDarkMode]   = useState(false)
+  const [cmdOpen,    setCmdOpen]    = useState(false)
 
   useEffect(() => {
-    document.body.style.backgroundColor = activeView === 'landing' ? '#f4f4f6' : '#f8fafc'
+    const nextHash = activeView === 'landing' ? '' : `#/${activeView}`
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash || window.location.pathname)
+    }
+  }, [activeView])
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen(prev => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(() => {
+    document.body.style.backgroundColor = activeView === 'landing' ? '#ffffff' : (darkMode ? '#04080f' : '#f6f4f0')
     document.body.style.backgroundImage = 'none'
     document.body.classList.toggle('theme-dark', darkMode && activeView !== 'landing')
     document.body.classList.toggle('theme-light', !darkMode || activeView === 'landing')
   }, [darkMode, activeView])
 
-  const goToTargetView = (targetView = 'profile') => {
-    setActiveView(VIEWS[targetView] ? targetView : 'profile')
+  const goToTargetView = (targetView = 'profile', explicitRole) => {
+    const resolved = targetView === 'landing' ? 'landing' : (VIEWS[targetView] ? targetView : 'profile')
+    setActiveView(resolved)
+    if (explicitRole) {
+      setRoleMode(explicitRole)
+    } else if (resolved !== 'landing') {
+      setRoleMode(RECRUITER_VIEWS.has(resolved) ? 'recruiter' : 'applicant')
+    }
   }
 
   if (activeView === 'landing') {
     return (
-      <ErrorBoundary key="landing-boundary">
-        <LandingPage onEnter={goToTargetView} darkMode={darkMode} />
-      </ErrorBoundary>
+      <ProfileProvider>
+        <ErrorBoundary key="landing-boundary">
+          <LandingPage onEnter={goToTargetView} onOpenCommand={() => setCmdOpen(true)} darkMode={darkMode} />
+          <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={goToTargetView} />
+        </ErrorBoundary>
+      </ProfileProvider>
     )
   }
 
   const ActiveComponent = VIEWS[activeView] || ProfileBuilder
 
   return (
-    <div className={`flex min-h-screen font-sans transition-colors duration-300 ${
-      darkMode ? 'bg-[#04080f] text-slate-100' : 'bg-[#f8fafc] text-slate-900'
+    <ProfileProvider>
+      <div className={`flex min-h-screen font-sans transition-colors duration-300 ${
+      darkMode ? 'bg-[#04080f] text-slate-100' : 'bg-[#f6f4f0] text-[#0f0f0f]'
     }`}>
       <LeftSidebarRail
         activeView={activeView}
-        setActiveView={setActiveView}
+        setActiveView={goToTargetView}
         roleMode={roleMode}
         setRoleMode={setRoleMode}
         darkMode={darkMode}
@@ -86,11 +125,12 @@ export default function App() {
       <div className="flex flex-1 flex-col ml-[72px] min-h-screen">
         <Navbar
           activeView={activeView}
-          setActiveView={setActiveView}
+          setActiveView={goToTargetView}
           roleMode={roleMode}
           setRoleMode={setRoleMode}
           darkMode={darkMode}
           setDarkMode={setDarkMode}
+          onOpenCommand={() => setCmdOpen(true)}
         />
 
         <main className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">
@@ -101,6 +141,9 @@ export default function App() {
           </div>
         </main>
       </div>
-    </div>
+
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={goToTargetView} />
+      </div>
+    </ProfileProvider>
   )
 }
