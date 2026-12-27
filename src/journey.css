@@ -1,0 +1,746 @@
+/* Project the centre of the entire link onto the aperture. */
+.theatre .flight .portal {
+  transform: translate(-50%, -50%);
+  min-height: 64px;
+  padding: 0 20px;
+  gap: 13px;
+  font: 600 clamp(16px, 1.52vw, 26px)/1.25 var(--body);
+  letter-spacing: 0.01em;
+  color: #fff8e7;
+  text-shadow: 0 2px 5px #000;
+}
+.theatre .portal:before {
+  inset: -70% -45%;
+  background: radial-gradient(ellipse, #0a0604fa 11%, #110a04ce 32%, #11090467 49%, transparent 69%);
+}
+.theatre .portal i {
+  width: 34px;
+  height: 34px;
+  border-color: #ffe9bdbb;
+}
+.theatre .portal i:before {
+  width: 9px;
+  height: 9px;
+}
+.theatre .portal svg {
+  width: 21px;
+  height: 21px;
+  color: #ffdc9d;
+}
+.theatre .portal:hover span {
+  color: #ffdb9c;
+}
+.theatre .portal span {
+  transition: color 0.3s;
+}
+.theatre:not([data-scene='landing']):not([data-scene='mercor']) .world:before {
+  background: linear-gradient(0deg, #09060455, transparent 16% 93%, #09060488);
+}
+.theatre[data-flying='true'] .world:before {
+  background: transparent;
+}
+.theatre .studio .work {
+  animation: reach-room 1.12s both;
+  animation-fill-mode: backwards;
+}
+@keyframes reach-room {
+  0%,
+  42% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: perspective(1000px) translateZ(-60px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.theatre[data-paused='true'] .studio .work {
+  animation: none;
+}
+.theatre[data-flying='true'] .flight :is(.flight-caption, .matcher, .flight-nav, .flight-dock) {
+  animation: reach-room 1.1s backwards;
+}
+.theatre .motion {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.theatre .motion:active {
+  cursor: grabbing;
+}
+.static-world .motion > div {
+  display: block;
+}
+@media (max-width: 650px) {
+  .theatre .flight .portal {
+    font-size: 16px;
+    gap: 9px;
+    min-height: 55px;
+  }
+}
+
+.folio .motion {
+  height: clamp(285px, 46svh, 510px);
+}
+.ticket .motion {
+  height: clamp(150px, 21svh, 288px);
+}
+.work .ticket-route {
+  margin: 4px 0 30px;
+}
+.work .ticket {
+  padding-top: 4px;
+}
+.work .cloud-detail {
+  padding-top: 0;
+}
+.cloud-detail .motion {
+  height: clamp(210px, 34svh, 375px);
+  margin: -32px 0 16px;
+}
+.lab-grid .motion {
+  height: clamp(205px, 32svh, 375px);
+}
+.talent-list .motion {
+  height: clamp(155px, 22svh, 265px);
+}
+.work .rating {
+  padding: 2px 0 10px;
+}
+.rating strong {
+  font: 400 25px var(--title);
+  color: var(--gold);
+}
+.work .talent-list article {
+  padding-top: 0;
+}
+.work .deck-editor .slide,
+.work .deck-editor .slide:hover {
+  transform: none;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+  color: var(--bone);
+  animation: appear 0.6s;
+}
+.work .slide .motion {
+  position: absolute;
+  inset: 0 0 0 47%;
+}
+.work .slide h2,
+.work .slide p {
+  position: relative;
+  max-width: 48%;
+  text-shadow: 0 3px 12px #080602;
+}
+.work .slide h2 {
+  font: 400 clamp(28px, 3.6vw, 60px)/1.12 var(--title);
+  letter-spacing: -0.03em;
+}
+.work .slide p {
+  color: var(--haze);
+}
+.work .slide .mono {
+  left: 0;
+  top: 0;
+  color: var(--gold);
+}
+.scope .motion {
+  height: clamp(190px, 33svh, 400px);
+  cursor: crosshair;
+}
+.theatre .scope .motion:active {
+  cursor: crosshair;
+}
+.work .race-flag {
+  padding-block: clamp(64px, 9svh, 135px);
+  overflow: visible;
+}
+.race-flag .motion {
+  position: absolute;
+  inset: -8% -3% -8% 43%;
+}
+.theatre .rehearse .motion {
+  left: -10%;
+  right: -10%;
+  background: none;
+}
+.theatre[data-scene='trugen'] {
+  overflow-x: clip;
+}
+@media (max-width: 850px) {
+  .folio .motion {
+    height: clamp(180px, 28svh, 340px);
+  }
+  .work .slide h2 {
+    font-size: clamp(20px, 5vw, 38px);
+  }
+  .work .slide p {
+    font-size: 13px;
+  }
+  .work .slide .motion {
+    inset: 5% 0 0 48%;
+  }
+  .work .ticket .motion {
+    height: clamp(108px, 18svh, 195px);
+  }
+  .cloud-detail .motion {
+    margin: 0 auto;
+  }
+  .race-flag .motion {
+    position: relative;
+    inset: auto;
+    height: clamp(158px, 25svh, 240px);
+  }
+  .work .race-flag {
+    padding: 0;
+  }
+  .work .race-flag h1 {
+    margin-top: 9px;
+  }
+  .theatre .rehearse .motion {
+    left: -18%;
+    right: -18%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theatre .work {
+    animation: none;
+  }
+}
+
+/* The menu previews the same geometry the destination will render. */
+.theatre .studio dialog.atlas {
+  background: linear-gradient(90deg, transparent, #0b080590);
+}
+.theatre .studio .atlas::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.theatre:has(.atlas[open]) .world {
+  position: fixed;
+  height: 100dvh;
+}
+.theatre:has(.atlas[open]) .world:before {
+  background: transparent;
+}
+.atlas-tools {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.atlas-tools label {
+  width: 100%;
+  max-width: 100%;
+}
+.preview-space {
+  width: 100%;
+  height: clamp(210px, 42svh, 610px);
+}
+.theatre .work .motion {
+  mask-image: none;
+}
+.theatre .terrain .motion {
+  right: -4%;
+}
+.theatre .talent-list .motion {
+  height: clamp(185px, 26svh, 370px);
+}
+.theatre .talent-search {
+  margin-block: 12px 22px;
+}
+.theatre .talent-list article p {
+  margin: 10px 0;
+}
+.theatre .rating strong {
+  font-size: 23px;
+}
+.theatre .work .slide .motion {
+  left: 44%;
+}
+.theatre .work .slide h2 {
+  overflow-wrap: anywhere;
+}
+.theatre .lab-grid section .motion {
+  height: clamp(220px, 38svh, 445px);
+}
+.theatre .work .slide .motion:active,
+.theatre .work .motion:active {
+  cursor: grabbing;
+}
+.theatre .work .scope .motion {
+  cursor: crosshair;
+}
+.theatre .motion-fallback > div,
+.static-world .motion > div {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.theatre .work .deck-editor .slide p {
+  max-width: 43%;
+}
+.theatre .race-flag .motion {
+  right: 0;
+}
+.theatre .work .talent-list .motion {
+  margin-top: 4px;
+}
+.theatre .talent-list article .action {
+  margin-top: 12px;
+}
+.theatre .work .board-exhibit {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+}
+.board-exhibit .motion {
+  height: 200px;
+  flex: 1;
+}
+.theatre .board-exhibit p {
+  max-width: 32ch;
+  color: var(--haze);
+}
+.theatre .live-setup .motion {
+  height: 145px;
+}
+.theatre .road-title .motion {
+  height: 170px;
+  width: 35%;
+}
+.theatre .bio .motion {
+  height: clamp(200px, 35svh, 425px);
+}
+.theatre .bio .mono {
+  font-size: 13px;
+  color: var(--gold);
+}
+@media (max-width: 780px) {
+  .theatre .work .talent-list > div:first-child,
+  .theatre .work .cloud-choice {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #9f764c44 transparent;
+  }
+  .theatre .work .talent-list > div:first-child > button,
+  .theatre .work .cloud-choice button {
+    min-width: min(260px, 82%);
+    scroll-snap-align: start;
+    padding: 15px 6px 16px;
+  }
+  .theatre .work .talent-list article {
+    margin-top: 8px;
+  }
+  .theatre .work .lab-grid section {
+    display: contents;
+  }
+  .theatre .lab-grid section .motion {
+    order: -1;
+    height: clamp(140px, 24svh, 235px);
+  }
+  .theatre .work .lab-grid {
+    margin-top: 0;
+    gap: 4px;
+  }
+  .theatre .work .road-title .motion {
+    width: 100%;
+    height: 190px;
+  }
+  .theatre .work .bio .motion {
+    height: 190px;
+  }
+  .theatre .work .talent-list article > .flex-line {
+    gap: 11px;
+  }
+  .theatre .work .board-exhibit {
+    flex-direction: column;
+  }
+  .board-exhibit .motion {
+    width: 100%;
+    flex: none;
+    height: 170px;
+  }
+  .theatre .work .slide h2 {
+    font-size: clamp(19px, 4.6vw, 30px);
+  }
+}
+@media (max-width: 740px) {
+  .preview-space {
+    height: clamp(95px, 21svh, 220px);
+  }
+  .atlas-body {
+    min-height: 0;
+    gap: 12px;
+  }
+  .atlas-pages button {
+    min-height: clamp(39px, 5.9svh, 56px);
+    font-size: clamp(23px, 6vw, 32px);
+  }
+  .atlas-tools label {
+    margin: 9px 0;
+  }
+  .theatre .studio dialog.atlas {
+    padding: 2vh 6vw;
+  }
+  .theatre .atlas-tools {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+  }
+  .atlas-tools label,
+  .preview-space {
+    grid-column: 1/-1;
+  }
+  .atlas-tools button {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+    gap: 5px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .theatre .studio .atlas-body {
+    grid-template-columns: 1fr 1.2fr;
+    gap: 12%;
+    min-height: 0;
+  }
+  .atlas-pages button {
+    font-size: 23px;
+    min-height: 35px;
+  }
+  .theatre .atlas-tools {
+    display: flex;
+  }
+  .preview-space {
+    height: 31svh;
+  }
+  .atlas-tools label {
+    margin: 9px 0;
+  }
+}
+
+.exhibit-hint {
+  position: absolute;
+  bottom: 7px;
+  right: 10px;
+  pointer-events: none;
+  font: 11px/1.4 var(--engrave);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #ffdc9d;
+  background: radial-gradient(ellipse, #0a0604b3, transparent);
+  text-shadow: 0 1px 5px #000;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.motion:is(:hover, :focus-visible) .exhibit-hint {
+  opacity: 1;
+  transform: none;
+}
+.terrain .exhibit-hint,
+.rehearse .exhibit-hint {
+  right: auto;
+  left: 14%;
+}
+.theatre .work .motion[role='button'] {
+  cursor: pointer;
+}
+.theatre .work .motion[role='button']:active {
+  cursor: grabbing;
+}
+.theatre .work .motion[role='button']:focus-visible {
+  outline-offset: -5px;
+}
+.theatre .work .scope .motion {
+  touch-action: pan-y;
+}
+.theatre .work .slide .motion {
+  isolation: isolate;
+}
+@media (max-width: 780px) {
+  .theatre .work .talent-list > div:first-child,
+  .theatre .work .cloud-choice {
+    gap: 22px;
+  }
+  .theatre .work .talent-list > div:first-child > button,
+  .theatre .work .cloud-choice button {
+    flex-shrink: 0;
+  }
+  .theatre .work .talent-list > div:first-child > button {
+    width: min(255px, 85%);
+  }
+  .theatre .work .cloud-choice button {
+    width: min(260px, 82%);
+    justify-content: space-between;
+  }
+}
+
+.strand-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  height: 100dvh;
+}
+.static-world .strand-controls,
+.theatre[data-flying] .strand-controls {
+  visibility: hidden;
+}
+.strand-controls button {
+  position: absolute;
+  pointer-events: auto;
+  translate: -50% -50%;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: #100b07e8;
+  color: #ffe4ad;
+  border: 1px solid #ffda9577;
+  box-shadow: 0 0 25px #ffc15136;
+}
+.theatre .studio .work .strand-controls button[aria-pressed='true'] {
+  color: #201204;
+  background: #ffdda0;
+}
+.strand-controls button span {
+  position: absolute;
+  bottom: 115%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #110a06;
+  color: #ffe8c3;
+  font: 13px var(--body);
+  opacity: 0;
+  transition: opacity 0.2s;
+  padding: 6px 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.strand-controls button:hover span {
+  opacity: 1;
+}
+.theatre .work:has(.strand-controls) {
+  animation: none;
+}
+@media (max-aspect-ratio: 11/10) {
+  .strand-controls {
+    position: absolute;
+    height: 100svh;
+  }
+  .strand-controls button {
+    width: 33px;
+    height: 33px;
+  }
+}
+
+.strand-controls button[aria-pressed='true'] svg {
+  color: #291305;
+  stroke-width: 2.6px;
+}
+@media (max-aspect-ratio: 11/10) {
+  .strand-controls button span {
+    top: clamp(38px, 7svh, 84px);
+    bottom: auto;
+    opacity: 1;
+    background: none;
+    font: 11px var(--engrave);
+    padding: 2px 0;
+  }
+}
+@media (max-width: 390px) {
+  .strand-controls button span {
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+}
+.theatre .strand-controls button::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.theatre .work .slide .motion[role='button'] {
+  z-index: 2;
+}
+@media (hover: none) {
+  .theatre .motion[role='button'] .exhibit-hint {
+    opacity: 1;
+    font-size: 10px;
+  }
+}
+.theatre[data-paused='true'] .exhibit-hint {
+  transition: none;
+}
+
+.theatre.static-world .motion > div {
+  min-height: 115px;
+}
+.theatre.static-world .motion > div img {
+  opacity: 0.64;
+}
+.theatre.static-world .scope .motion > div {
+  display: block;
+}
+.theatre.static-world .motion .exhibit-hint {
+  opacity: 1;
+}
+.theatre.static-world .preview-space {
+  display: none;
+}
+.theatre.static-world .world canvas {
+  opacity: 0;
+}
+.theatre.static-world .flight .portal {
+  display: inline-flex;
+  left: 73%;
+  top: 50%;
+}
+@media (max-aspect-ratio: 11/10) {
+  .theatre.static-world .flight .portal {
+    left: 50%;
+    top: 26%;
+  }
+}
+
+.studio .integrated {
+  color: var(--bone);
+  font-family: var(--body);
+  line-height: 1.65;
+}
+.studio .integrated :is([class*='bg-'], [class*='rounded'], [class*='shadow-'], [class*='border-']) {
+  background: none !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.studio
+  .integrated
+  :is([class*='text-slate'], [class*='text-stone'], [class*='text-gray'], [class*='text-zinc']) {
+  color: var(--haze) !important;
+}
+.studio
+  .integrated
+  :is(
+    [class*='text-indigo'],
+    [class*='text-emerald'],
+    [class*='text-blue'],
+    [class*='text-amber'],
+    button:hover,
+    button[aria-pressed='true']
+  ) {
+  color: var(--gold) !important;
+}
+.studio .integrated :is([class*='text-rose'], [class*='text-red']) {
+  color: #ffb092 !important;
+}
+.studio .integrated :is(input:not([type='radio']), textarea, select) {
+  border-bottom: 1px solid #e8c48c77 !important;
+  color: var(--bone);
+}
+.studio .integrated :is(h1, h2, h3) {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+.studio .integrated h1 {
+  font-size: clamp(32px, 4vw, 68px);
+  line-height: 1.12;
+  margin: 14px 0;
+}
+.studio .integrated h2 {
+  font-size: 22px;
+}
+.studio .integrated :is(button, p, label) {
+  font-size: 14px;
+}
+.studio .integrated :is(button[aria-pressed='true'], button.bg-indigo-600, button.btn-indigo) {
+  color: var(--gold);
+  border-bottom: 1px solid var(--gold) !important;
+}
+.studio .integrated .motion {
+  height: clamp(148px, 25vh, 300px);
+}
+.studio .integrated .motion + div {
+  min-width: 0;
+}
+.studio .integrated :is(.grid, pre, code, textarea, article, section, div) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio .integrated pre {
+  white-space: pre-wrap;
+}
+.studio .integrated .rounded-2xl {
+  padding-inline: 0;
+}
+.post-job {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 22px;
+  margin: 34px 0;
+}
+.post-job label {
+  text-transform: capitalize;
+  color: var(--gold);
+  font-size: 14px;
+}
+.post-job input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.studio .work .entry,
+.studio .work .entry:focus {
+  color: var(--bone);
+}
+.studio .work .entry:focus {
+  outline: 1px solid var(--gold);
+}
+.studio .work .folio-label,
+.studio .work .role-copy {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 780px) {
+  .studio .interview .tabs button {
+    font-size: 12px;
+  }
+  .studio .integrated .motion {
+    height: 155px;
+  }
+}
+
+.compass nav .page-name {
+  display: inline;
+  color: var(--bone);
+  text-align: center;
+}
+.pipeline-empty .motion,
+.work .tracker > .motion {
+  height: clamp(170px, 34vh, 380px);
+}
+.console-output {
+  max-height: 240px;
+  overflow: auto;
+  padding-inline: clamp(0px, 2vw, 24px);
+}
+.theatre .bench-title h1[data-published='true'] {
+  font-size: clamp(24px, 3vw, 51px);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .compass nav .page-name {
+    max-width: 94px;
+  }
+  .theatre .bench-title h1[data-published='true'] {
+    font-size: clamp(21px, 6vw, 36px);
+  }
+}

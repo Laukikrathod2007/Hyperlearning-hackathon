@@ -92,25 +92,22 @@ See [docs/FEATURES.md](docs/FEATURES.md) for the full module-by-module breakdown
 - Node.js 18+ and npm
 - Python 3.11+ and pip
 
-### 1. Frontend Setup
+### 1. Install dependencies
 
 ```bash
 npm install
-npm run dev
+python -m pip install -r backend/requirements.txt
 ```
 
-Frontend runs at `http://localhost:5173` and proxies `/api/*` requests to `http://127.0.0.1:8000` (configured in `vite.config.js`).
+For optional integrations, copy `backend/.env.example` to `backend/.env` and configure the providers you use.
 
-### 2. Backend Setup
+### 2. Run the app
 
-```bash
-cd backend
-pip install -r requirements.txt
-cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
-python main.py
-```
+Run `npm run dev` from the project root. It starts FastAPI or reuses a healthy TalentIQ API on port 8000, then starts Vite at http://localhost:5173. Vite proxies `/api/*` to http://127.0.0.1:8000. API docs are at http://127.0.0.1:8000/docs.
 
-Backend runs at `http://127.0.0.1:8000` with interactive Swagger docs at `http://127.0.0.1:8000/docs`.
+Use `npm run dev:frontend` for Vite alone. Set the PYTHON environment variable to override the Python executable.
+
+For Mia, allow the exact browser origin (including port) in the Anam Lab widget settings and publish the persona. If the preview loads but Talk to Mia fails, check the response from Anam's /v1/auth/widget in the browser Network panel.
 
 ### 3. Production Build & Syntax Checks
 

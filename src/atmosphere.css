@@ -1,0 +1,1237 @@
+/* The stage stays behind both the scroll track and the working views. */
+:root {
+  --title: 'Cinzel', Georgia, serif;
+  --body: 'Manrope Variable', Arial, sans-serif;
+  --bone: #f4eddf;
+  --gold: #f0bf7e;
+  --haze: #c2b7aa;
+  --night: #0d0a08;
+  --engrave: 'Consolas', monospace;
+}
+body.theme-light,
+body:not(.theme-dark) {
+  background: #090705;
+  color: var(--bone);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.theatre {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  font-family: var(--body);
+  color: var(--bone);
+  -webkit-font-smoothing: antialiased;
+}
+.theatre .world {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  height: 100dvh;
+  background: #0d0b0a radial-gradient(ellipse at 72% 40%, #582911, transparent 45%);
+}
+.world canvas {
+  display: block;
+}
+.theatre .world:before {
+  background:
+    radial-gradient(ellipse at 51% 47%, transparent 34%, #070503a8 100%),
+    linear-gradient(0deg, #090602af, transparent 30%);
+  transition: background-color 0.85s;
+}
+.theatre .world:after {
+  opacity: 0.085;
+}
+.theatre .iq,
+.theatre .studio,
+.theatre .experience {
+  font-family: var(--body);
+  background: transparent;
+  color: var(--bone);
+  --blue: var(--gold);
+  --paper: #110e0b;
+  --ink: var(--bone);
+  --quiet: var(--haze);
+  --accent: var(--gold);
+  --line: #f2dfbd32;
+  --dark: #fff8e9;
+  --mono: var(--engrave);
+}
+.theatre:not([data-scene='landing']) .world:before {
+  background-color: #090706cf;
+}
+.theatre[data-scene='mercor'] .world:before {
+  background: linear-gradient(90deg, #090704ee 8%, #0a0805ce 41%, transparent 76%);
+}
+.theatre[data-scene='profile'] .world:before,
+.theatre[data-scene='recruiter'] .world:before {
+  background-color: #0b0806bb;
+}
+.theatre[data-scene='trugen'] .world:before,
+.theatre[data-scene='swarm'] .world:before {
+  background-color: #090706ed;
+}
+.theatre :focus-visible {
+  outline: 1px solid var(--gold) !important;
+  outline-offset: 5px;
+}
+.theatre button {
+  cursor: pointer;
+}
+.theatre button:hover {
+  color: var(--gold);
+}
+.theatre .flight-nav {
+  top: 3.5%;
+  left: 4.5%;
+  right: 4.5%;
+}
+.theatre .flight-nav button,
+.theatre .flight-dock button,
+.compass button,
+.story-links button,
+.folio-label,
+.theatre .flight-caption span,
+.atlas-bar,
+.bench-top span {
+  font: 12px/1.35 var(--engrave);
+  text-transform: uppercase;
+  letter-spacing: 0.115em;
+}
+.theatre .flight-nav > div {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.theatre .flight-nav > div i {
+  height: 1px;
+  width: 28px;
+  background: #ffd39d77;
+}
+.theatre .flight-mark {
+  padding: 0;
+}
+.flight-mark img,
+.insignia img {
+  filter: drop-shadow(0 0 10px #e8973d54);
+}
+.flight-dock > button:last-child {
+  border: none;
+}
+.theatre .flight-dock i {
+  height: 5px;
+  width: 5px;
+}
+.theatre .flight-dock [aria-current] i {
+  background: var(--gold);
+  box-shadow: 0 0 9px #ffd174;
+  width: 24px;
+}
+.theatre .flight-caption h1 {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  font-size: clamp(58px, 7.2vw, 134px);
+  line-height: 1.12;
+}
+.theatre .flight-caption p,
+.theatre .bench-location {
+  color: #e5dbcc;
+  text-shadow: 0 1px 9px #080502;
+}
+.theatre .flight-caption span,
+.theatre .bench-top span,
+.theatre .match-status span {
+  color: var(--gold);
+}
+.theatre .flight-caption {
+  filter: drop-shadow(0 3px 19px #0d0704);
+}
+.theatre .flight-caption.stop-0 {
+  top: 49%;
+  bottom: auto;
+  transform: translateY(-50%);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+}
+.theatre .flight-caption.stop-0 h1 {
+  font: 400 clamp(54px, 8.7vw, 164px)/1.25 var(--title);
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  margin: 1.5vh 0 0;
+  background: linear-gradient(165deg, #ae8764 16%, #fff9eb 39%, #dfb788 58%, #fbf1dc 77%);
+  background-clip: text;
+  color: transparent;
+}
+.theatre .stop-0 p {
+  margin: 0 auto;
+  max-width: 90%;
+  font-weight: 400;
+  font-size: clamp(14px, 1.2vw, 20px);
+}
+.theatre .flight-caption button,
+.theatre .bench-actions button:first-child,
+.theatre .work .action,
+.theatre .work .action:hover:not(:disabled) {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  color: #fff1dc;
+  font: 12px var(--engrave);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 13px 0;
+  min-height: 42px;
+  position: relative;
+  border: 0;
+  gap: 17px;
+}
+.theatre .flight-caption button:after,
+.bench-actions button:first-child:after,
+.theatre .work .action:after {
+  content: '';
+  position: absolute;
+  height: 1px;
+  bottom: 1px;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #deb587, transparent);
+  transform-origin: left;
+  transition: transform 0.4s;
+}
+.theatre .flight-caption button:hover:after,
+.bench-actions button:first-child:hover:after,
+.theatre .work .action:hover:after {
+  transform: scaleX(1.3);
+}
+.theatre .flight-caption button:hover,
+.theatre .bench-actions button:first-child:hover {
+  color: #ffd192;
+  background: none;
+  box-shadow: none;
+}
+.theatre .requirements {
+  gap: 4px 22px;
+}
+.theatre .requirements button,
+.theatre .requirements button[aria-pressed='true'] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  color: #d1c6ba;
+  gap: 10px;
+  font-size: 17px;
+}
+.theatre .requirements button[aria-pressed='true'],
+.theatre .requirements button[aria-pressed='true'] svg,
+.theatre .rank-row:hover {
+  color: #ffe1ad;
+}
+.theatre .requirements button:hover {
+  background: none;
+  transform: translateX(5px);
+}
+.theatre .requirements button svg {
+  border: 1px solid #c7ad887a;
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+  border-radius: 50%;
+}
+.theatre .bench-title h1,
+.theatre .skillsheet h2 {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+.theatre .bench-top,
+.theatre .bench-title button {
+  border: 0;
+}
+.theatre .bench-title button:hover {
+  background: none;
+}
+.theatre .match-status [data-lit='true'] {
+  background: var(--gold);
+  box-shadow: 0 0 12px #ec8c54;
+}
+.theatre .genome-labels button {
+  border: none;
+  background: #120e09c9;
+  color: #ded0b7;
+}
+.theatre .genome-labels [data-selected='true'] {
+  color: #ffd086;
+  box-shadow: 0 0 25px #ffb64336;
+}
+.theatre .skillsheet,
+.theatre .studio dialog {
+  background: #17130ffc;
+  color: var(--bone);
+  box-shadow: 0 15px 60px #0007;
+  border: none;
+}
+.theatre .skillsheet :is(p, small, .browse-link, .skill-input button) {
+  color: #ddc8aa;
+}
+.theatre .skill-set button[aria-pressed='true'] {
+  background: #684322;
+  color: #fff3d8;
+  border-color: #c39568;
+}
+.theatre .skill-input input {
+  border-color: #ffdcab44;
+}
+
+/* The menu is a full-screen index, available from the keyboard and the corner. */
+.compass,
+.compass nav,
+.compass > div,
+.compass button,
+.story-links,
+.story-links button,
+.role-actions,
+.role-skills,
+.role-skills button,
+.job-line,
+.job-line > button:first-child,
+.job-filters,
+.job-filters label,
+.atlas-bar,
+.atlas-body label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.compass,
+.story-links,
+.atlas-bar,
+.job-line > button:first-child {
+  justify-content: space-between;
+}
+.compass {
+  position: relative;
+  padding: 28px 5%;
+  z-index: 5;
+}
+.compass .insignia {
+  font: 400 20px var(--title);
+  letter-spacing: 0.14em;
+}
+.compass button {
+  min-height: 40px;
+  gap: 10px;
+}
+.compass nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 20px;
+}
+.compass nav span {
+  color: var(--quiet);
+  font-size: 11px;
+}
+.compass > div {
+  gap: 24px;
+}
+.theatre .studio .atlas {
+  height: 100dvh;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  background: #100b07bd;
+  backdrop-filter: blur(40px);
+  border-radius: 0;
+  padding: 4vh 7vw;
+  color: #efe5d2;
+}
+.atlas[open] {
+  animation: appear 0.4s;
+}
+.atlas-body {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10%;
+  align-items: center;
+  min-height: 82vh;
+}
+.atlas-body label {
+  border-bottom: 1px solid #fff3;
+  max-width: 320px;
+  margin: 24px 0;
+  padding-bottom: 12px;
+}
+.atlas input {
+  width: 100%;
+  font-size: 16px;
+}
+.atlas-pages button {
+  gap: 30px;
+  font: 400 clamp(30px, 4.9vw, 78px)/1.25 var(--title);
+  text-transform: none;
+  letter-spacing: -0.05em;
+  animation: appear 0.55s var(--delay) backwards;
+}
+.atlas-pages button:hover {
+  transform: translateX(15px);
+}
+.atlas-pages button span {
+  font: 11px var(--engrave);
+  color: var(--gold);
+}
+.atlas-pages button[aria-current] {
+  color: #e6b87c;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(12px);
+  }
+}
+.theatre .work {
+  padding-top: clamp(14px, 4vh, 62px);
+  width: min(85%, 1380px);
+  animation: appear 0.65s 0.08s backwards;
+}
+.theatre .work .display,
+.role-focus h1 {
+  font: 400 clamp(40px, 5.3vw, 94px)/1.08 var(--title);
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.theatre .work .subhead {
+  font: 400 clamp(23px, 2.1vw, 36px)/1.14 var(--title);
+  letter-spacing: -0.02em;
+}
+.folio-label,
+.theatre .work .eyebrow {
+  color: var(--gold);
+  font-size: 11px;
+}
+.role-focus,
+.directory {
+  width: min(51%, 705px);
+}
+.role-focus {
+  animation: arrive 0.88s 0.17s backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-4vw);
+    filter: blur(10px);
+  }
+}
+.role-focus .story-links {
+  margin-bottom: clamp(32px, 7vh, 96px);
+}
+.story-links button {
+  font-size: 11px;
+}
+.role-focus h1 {
+  margin: 15px 0 16px;
+  font-size: clamp(42px, 5vw, 82px);
+}
+.role-facts {
+  color: #e7c797;
+  font-size: 16px;
+  margin-bottom: 26px;
+}
+.role-copy {
+  font-size: clamp(15px, 1.15vw, 19px);
+  line-height: 1.7;
+  color: #d8cfc4;
+  margin-top: 10px;
+  max-width: 52ch;
+}
+.role-skills,
+.role-actions {
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 28px 0;
+}
+.role-skills button,
+.role-actions span {
+  font-size: 14px;
+  color: var(--quiet);
+  gap: 4px;
+}
+.role-skills button[data-lit='true'],
+.role-actions button[aria-pressed='true'] {
+  color: #ffd390;
+}
+.role-focus .apply {
+  margin-top: 0;
+}
+.role-focus summary {
+  cursor: pointer;
+  font-size: 15px;
+  margin-bottom: 15px;
+}
+.role-focus details p {
+  font-size: 14px;
+  color: var(--quiet);
+  margin-bottom: 9px;
+}
+.role-focus details button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.directory h1 {
+  margin: 15px 0;
+}
+.job-filters {
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 28px 0 36px;
+  font-size: 14px;
+}
+.job-filters label {
+  flex: 1;
+  min-width: 140px;
+  gap: 8px;
+}
+.job-filters input {
+  width: 100%;
+}
+.job-filters option {
+  background: var(--night);
+}
+.job-filters [aria-pressed='true'],
+.job-line [aria-pressed='true'] {
+  color: var(--gold);
+}
+.job-line {
+  margin: 22px 0;
+  gap: 20px;
+  animation: appear 0.5s var(--delay) backwards;
+}
+.job-line > button:first-child {
+  width: 100%;
+  text-align: left;
+  font-size: clamp(18px, 1.6vw, 25px);
+  line-height: 1.32;
+}
+.job-line small {
+  display: block;
+  color: var(--quiet);
+  margin-top: 6px;
+  font-size: 13px;
+}
+.job-line > button:first-child > span + span {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.directory .story-links {
+  margin-top: 42px;
+}
+
+.theatre .studio[data-page] {
+  background: transparent;
+  color-scheme: dark;
+}
+.studio dialog {
+  margin: auto;
+  width: min(500px, 94%);
+  max-height: 90svh;
+  overflow: auto;
+}
+.studio dialog::backdrop {
+  background: #0c08068a;
+  backdrop-filter: blur(9px);
+}
+.studio .work {
+  margin: auto;
+  padding-bottom: 8vh;
+}
+.work > * {
+  min-width: 0;
+}
+.work .action,
+.flex-line,
+.work .subtle {
+  display: flex;
+  align-items: center;
+}
+.work .subtle,
+.work .subtle:hover {
+  background: none;
+  padding-inline: 4px;
+  color: var(--haze);
+}
+.studio .work .entry,
+.work .talent-search {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #dabe8c55;
+  border-radius: 0;
+  padding-left: 3px;
+}
+.studio option {
+  background: var(--night);
+  color: var(--bone);
+}
+.studio input::placeholder,
+.studio textarea::placeholder {
+  color: #b5ab9f;
+}
+.studio button {
+  transition:
+    color 0.25s,
+    transform 0.38s,
+    opacity 0.3s;
+}
+.studio .work :is(button:hover, button[aria-pressed='true'], button[aria-pressed='true'] strong) {
+  color: var(--gold);
+}
+.work :is(.sheet, .pass, .slide) {
+  color: #281910;
+}
+.studio .work .application {
+  padding: clamp(20px, 3vw, 46px);
+}
+.work .application label {
+  color: var(--bone);
+}
+.work
+  :is(.source-list, .cloud-choice, .standings, .talent-list, .tracks)
+  button:is([aria-pressed='true'], :hover) {
+  transform: translateX(6px);
+}
+.studio
+  .work
+  :is(
+    .ticket,
+    .cloud-detail,
+    .talent-list article,
+    .standings aside,
+    .live-setup section,
+    .road-title,
+    .scope,
+    .race-flag
+  ) {
+  box-shadow: none;
+  padding-inline: 0;
+}
+.work .ticket-route button[data-status='pending'] {
+  background: #261c14;
+}
+.work .ticket-route button[data-status='current'] {
+  color: #150c07;
+  box-shadow: 0 0 26px #fd8c2790;
+}
+.work .ticket-route button[data-status='done'] {
+  background: #83532a;
+}
+.work .track-meter i {
+  border-radius: 0;
+}
+.work .folio {
+  background: radial-gradient(closest-side, #d4964030, transparent);
+}
+.work .sheet {
+  background: #f3e6d0;
+}
+.work .sheet-back {
+  background: #d8be98;
+}
+.work .sheet hr {
+  border-color: #2915091a;
+}
+.work .saved-sources > div,
+.work .saved-sources span {
+  background: none;
+  color: inherit;
+}
+.work .terrain {
+  padding-inline: 0;
+  overflow: visible;
+}
+.terrain .motion {
+  mask-image: radial-gradient(ellipse 64% 69%, black 49%, transparent 93%);
+}
+.work .career-edit .flex-line button {
+  padding-inline: 4px;
+}
+
+.studio .work :is(.entry, .talent-search):focus-within {
+  border-color: var(--gold);
+}
+.work .slats {
+  mask-image: linear-gradient(transparent, black 35%, transparent);
+}
+.work .cloud-detail .apply {
+  color: var(--bone);
+}
+.work .rating circle {
+  stroke: #ffffff13;
+  stroke-width: 2;
+}
+.work .rating circle + circle {
+  stroke: var(--gold);
+}
+.work .rating text {
+  fill: var(--bone);
+  font-family: var(--title);
+}
+.work .talent-list article .flex-line button {
+  padding-inline: 0;
+  color: var(--bone);
+}
+.work .pipeline section h2 {
+  color: var(--lane);
+  font: 22px var(--title);
+}
+.work .pipeline article:hover {
+  background: #ad6d291a;
+}
+.work .pipeline article {
+  padding-inline: 0;
+}
+.studio .view-switch button {
+  background: none;
+}
+.work .live-setup section {
+  background: none;
+}
+.work .lab-grid,
+.work .lab-grid section,
+.work .lab-grid h2,
+.lab-grid > div > .flex-line {
+  border: none;
+}
+.work .lab textarea {
+  background: linear-gradient(120deg, #66442230, transparent);
+  padding: 22px;
+  tab-size: 4;
+}
+.work .film button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.work .deck-editor aside label {
+  border-color: #e2d6c453;
+}
+.work .deck-editor label div {
+  background: var(--gold);
+}
+.work .slide {
+  border-radius: 2px;
+  transform: perspective(1400px) rotateY(6deg) rotateZ(-2deg);
+  box-shadow: 0 30px 80px #03020180;
+  transition: transform 0.6s;
+}
+.work .slide:hover {
+  transform: none;
+}
+.work .deck-drop:hover,
+.work .deck-drop[data-active='true'] {
+  color: var(--gold);
+  background: #c176231a;
+}
+.work .log button[aria-pressed='true'] {
+  color: var(--gold);
+}
+.work .player .play:hover {
+  color: #7b3a11;
+}
+.work .scan-chart {
+  background: transparent;
+}
+.work .scan-chart i {
+  border-radius: 0;
+}
+.work .lanes div:after {
+  box-shadow: 0 0 14px #dd863f66;
+}
+.work .lanes div {
+  border-color: transparent;
+}
+.work .standings aside select {
+  background: #1f1711;
+}
+.work .standings .rank {
+  font: 25px var(--title);
+}
+.work .road-title,
+.work .bio {
+  padding-top: 3vh;
+}
+.work .road-phase:before {
+  box-shadow: 0 0 17px #dc914b75;
+}
+.work .pass {
+  transform: rotate(4deg);
+  background: linear-gradient(120deg, #ac6632, #f4d2a9 62%, #a6693b);
+}
+.theatre .iq .pick-hint {
+  color: var(--haze);
+}
+.theatre[data-paused='true'] :is(.paper-stack, .sheet, .slats i, .print-art i) {
+  animation-play-state: paused;
+}
+@media (max-width: 970px) {
+  .theatre .work {
+    width: 90%;
+  }
+  .compass .insignia {
+    font-size: 16px;
+  }
+  .compass nav {
+    gap: 12px;
+  }
+  .compass nav span {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  .theatre .flight-dock > button:first-child {
+    font-size: 0;
+  }
+  .theatre .flight-caption h1 {
+    font-size: clamp(36px, 11vw, 75px);
+  }
+  .theatre .flight-caption.stop-0 h1 {
+    font-size: 11.4vw;
+    margin-block: 12px;
+  }
+  .theatre .world:before {
+    background: linear-gradient(transparent 25%, #080604bf 55%, #080604ec 90%);
+  }
+  .theatre[data-scene='mercor'] .world:before {
+    background: linear-gradient(#080605b5, transparent 19%, #080604ea 42%, #080604 78%);
+  }
+  .role-focus,
+  .directory {
+    width: 100%;
+    padding-top: 24svh;
+  }
+  .role-focus .story-links {
+    margin-bottom: 30px;
+  }
+  .theatre .requirements button {
+    font-size: 14px;
+  }
+  .theatre .bench-top span,
+  .theatre .flight-nav button,
+  .theatre .flight-caption span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 740px) {
+  .compass {
+    padding: 14px 5%;
+  }
+  .compass nav {
+    position: static;
+    transform: none;
+    gap: 13px;
+  }
+  .compass nav button {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+  .compass .insignia {
+    font-size: 0;
+    gap: 0;
+  }
+  .compass > div {
+    gap: 14px;
+  }
+  .compass .index-link {
+    font-size: 0;
+    gap: 0;
+  }
+  .atlas-body {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    align-content: start;
+  }
+  .atlas-body label {
+    margin: 22px 0;
+  }
+  .atlas-pages button {
+    font-size: clamp(25px, 7.3vw, 42px);
+    min-height: 49px;
+    gap: 14px;
+  }
+  .theatre .work .display,
+  .role-focus h1 {
+    font-size: clamp(29px, 8.2vw, 51px);
+  }
+  .theatre .work .action,
+  .theatre .bench-actions button:first-child {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .job-line {
+    gap: 12px;
+  }
+  .job-line > button:first-child {
+    font-size: 16px;
+  }
+  .job-line > button:first-child > span + span {
+    font-size: 12px;
+  }
+  .job-line small {
+    font-size: 12px;
+  }
+  .role-actions,
+  .role-skills {
+    gap: 8px 14px;
+    margin: 18px 0;
+  }
+  .job-filters label {
+    flex-basis: 100%;
+  }
+  .theatre .work .subhead {
+    font-size: 22px;
+  }
+  .theatre .work .entry,
+  .theatre .work input {
+    font-size: 16px;
+  }
+  .theatre .flight-mark img {
+    width: 32px;
+  }
+  .theatre .flight-nav > div i {
+    width: 15px;
+  }
+  .theatre .flight-nav > div {
+    gap: 2px;
+    padding: 0;
+  }
+  .theatre .flight-nav button {
+    padding-inline: 6px;
+  }
+  .theatre .flight-dock button {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 540px) {
+  .theatre .flight-caption h1 {
+    font-size: 8vh;
+  }
+  .theatre .flight-nav {
+    top: 1%;
+  }
+  .theatre .flight-dock {
+    bottom: 0;
+  }
+  .theatre .requirements button {
+    font-size: 12px;
+  }
+  .theatre .bench-actions button:first-child {
+    min-height: 33px;
+    padding-block: 6px;
+  }
+  .theatre .flight-caption.stop-0 h1 {
+    font-size: min(10vw, 18vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theatre *,
+  .theatre *::before,
+  .theatre *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Page previews in the index use the same camera as the selected page. */
+.theatre .studio dialog.atlas {
+  background: linear-gradient(100deg, #0c080783, #0f0b08bc);
+  backdrop-filter: none;
+}
+.studio .atlas::backdrop {
+  background: #100a0633;
+  backdrop-filter: blur(2px);
+}
+.theatre:has(.atlas[open]) .world:before {
+  background: linear-gradient(90deg, transparent, #0c070577);
+}
+.studio:has(.atlas[open]) :is(.work, .compass > button, .compass > div, .compass > nav) {
+  visibility: hidden;
+}
+.atlas-pages button,
+.atlas-body label {
+  text-shadow: 0 1px 16px #000;
+}
+.atlas-pages button {
+  width: fit-content;
+  text-align: left;
+}
+.theatre .portal {
+  position: absolute;
+  top: 36%;
+  left: 76%;
+  transform: translate(-15%, -50%);
+  min-height: 50px;
+  color: var(--bone);
+  font: 11px var(--engrave);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  text-shadow: 0 1px 8px black;
+  isolation: isolate;
+  transition: color 0.3s;
+  white-space: nowrap;
+}
+.portal:before {
+  position: absolute;
+  content: '';
+  inset: -30px -52px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #100a05c7, transparent 70%);
+}
+.portal i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #f7dda77a;
+  transition: transform 0.45s;
+}
+.portal i:before {
+  content: '';
+  position: absolute;
+  background: #fff3dd;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px 2px #ffb348;
+}
+.portal i:after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid #ffefd677;
+  border-radius: 50%;
+  animation: ripple 2.8s ease-out infinite;
+}
+.portal:hover i {
+  transform: scale(1.28);
+}
+.portal svg {
+  transition: transform 0.4s;
+}
+.portal:hover svg {
+  transform: translateX(6px);
+}
+@keyframes ripple {
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+.static-world .portal {
+  display: none;
+}
+@media (max-aspect-ratio: 11/10) {
+  .theatre .portal {
+    transform: translate(-50%, -50%);
+  }
+}
+@media (max-height: 520px) and (max-aspect-ratio: 11/10) {
+  .theatre .portal {
+    display: none;
+  }
+}
+.theatre[data-paused='true'] .portal i:after {
+  animation-play-state: paused;
+}
+
+.theatre .iq,
+.theatre .studio {
+  letter-spacing: normal;
+}
+.theatre .skillsheet {
+  max-width: 100vw;
+}
+.theatre .skill-set {
+  gap: 8px 14px;
+}
+.theatre .skill-set button,
+.theatre .skill-set button[aria-pressed='true'] {
+  background: transparent;
+  padding: 6px 0;
+  border: 0;
+  font-size: 14px;
+  color: var(--haze);
+}
+.theatre .skill-set button:before {
+  content: '+';
+  color: #b59a74;
+}
+.theatre .skill-set button[aria-pressed='true'] {
+  color: #ffcb81;
+}
+.theatre .skill-set button[aria-pressed='true']:before {
+  content: '✓';
+}
+.theatre .rank-row {
+  border: 0;
+}
+.theatre .rank-row small {
+  color: var(--haze);
+}
+.theatre .skill-input input {
+  border: 0;
+  border-bottom: 1px solid #ffffff33;
+  border-radius: 0;
+  background: none;
+  padding-left: 0;
+}
+.theatre .flight:has(.portal:hover) .flight-caption {
+  opacity: 1;
+}
+.theatre .work button.action:hover {
+  color: var(--gold);
+}
+.theatre .work .sample-link {
+  color: var(--bone);
+}
+.theatre .work .job-line button:has(svg),
+.theatre .role-actions button:has(svg),
+.theatre .story-links button {
+  min-height: 38px;
+}
+.studio .work .action:after {
+  pointer-events: none;
+}
+.studio .work .role-focus .story-links {
+  margin-bottom: clamp(17px, 4vh, 72px);
+}
+@media (max-aspect-ratio: 11/10) {
+  .theatre[data-scene='mercor'] .world {
+    position: absolute;
+    height: 100svh;
+  }
+  .theatre[data-scene='mercor'] {
+    background: #080604;
+  }
+  .theatre[data-scene='mercor'] .world:before {
+    background: linear-gradient(#080605b5, transparent 18%, #080604ee 40%, #080604 80%);
+  }
+  .theatre.static-world .directory,
+  .theatre.static-world .role-focus {
+    padding-top: 0;
+  }
+  .theatre .flight-caption {
+    opacity: 1;
+  }
+}
+@media (max-width: 740px) {
+  .theatre .flight-nav .flight-mark {
+    height: 44px;
+  }
+  .compass > div {
+    gap: 0;
+  }
+  .compass .index-link,
+  .compass > div > button {
+    min-width: 36px;
+    justify-content: center;
+  }
+  .compass nav button {
+    padding-inline: 4px;
+  }
+  .theatre .work .entry {
+    max-width: 100%;
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .theatre .flight-nav button,
+  .theatre .flight-dock button {
+    font-size: 10px;
+  }
+  .theatre .flight-nav button {
+    padding: 7px;
+  }
+  .theatre .flight-mark img {
+    width: 25px;
+  }
+  .theatre .flight-caption.stop-0 h1 {
+    font-size: min(10vw, 15vh);
+  }
+  .theatre .bench-title h1 {
+    font-size: 22px;
+  }
+  .theatre .bench {
+    top: 51%;
+  }
+  .theatre .bench .requirements button {
+    height: 31px;
+  }
+  .theatre .bench .pick-hint {
+    display: none;
+  }
+  .theatre .bench .match-status {
+    margin: 8px 0;
+  }
+  .theatre .bench-title button {
+    width: 30px;
+    height: 30px;
+  }
+  .theatre .flight-caption h1 {
+    font-size: clamp(30px, 6vw, 42px);
+  }
+  .theatre .flight-caption p {
+    font-size: 13px;
+  }
+  .theatre .flight-caption button {
+    margin-top: 4px;
+    padding-block: 7px;
+    min-height: 33px;
+  }
+}
+
+.work .confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 11px/1.5 var(--engrave);
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.theatre .role-skills button {
+  padding-block: 7px;
+}
+.theatre .role-skills {
+  margin-block: 17px;
+}
+.theatre .role-actions {
+  margin-top: 12px;
+}
+.theatre .role-skills button:hover {
+  color: #ffe2b2;
+}
+.theatre .role-skills button:active svg {
+  transform: rotate(45deg);
+}
+.theatre .role-skills svg {
+  transition: transform 0.25s;
+}
+.theatre .work .job-line button:has(svg) {
+  min-width: 27px;
+}
+.theatre.static-world .world {
+  background: radial-gradient(ellipse 52% 56% at 70% 47%, #673714, #180e06 60%, #080604);
+}
+.theatre.static-world .world:after {
+  opacity: 0.19;
+}
+.studio .work .role-actions .application .action {
+  min-height: 44px;
+}

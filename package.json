@@ -4,12 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:frontend": "vite"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource/cinzel": "^6.0.0",
     "@mediapipe/face_mesh": "^0.4.1633559619",
     "@paper-design/shaders": "^0.0.78",
     "html2canvas": "^1.4.1",
@@ -17,16 +20,17 @@
     "lucide-react": "^0.469.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "recharts": "^2.15.4"
+    "recharts": "^2.15.4",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.2",
     "@vitejs/plugin-react": "^4.7.0",
-    "jsdom": "^31.3.0",
+    "jsdom": "31.3.0",
     "tailwindcss": "^4.3.3",
     "vite": "^6.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "5.1.2"
   }
 }

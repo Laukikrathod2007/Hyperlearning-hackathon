@@ -1,278 +1,372 @@
-import { useState, useEffect } from 'react'
-import { apiUrl } from '../lib/api'
-import { useProfile } from '../context/ProfileContext'
-import {
-  Search, SlidersHorizontal, UserPlus, Filter, Clock, Users, DollarSign,
-  ChevronDown, CheckCircle2, Circle, ArrowRight, ShieldCheck, Sparkles,
-  Maximize2, Minimize2, Bookmark, ExternalLink, X, Plus, Play, Upload, MessageSquare,
-  BarChart3, Brain, Layers, Check
-} from 'lucide-react'
+import MotionCanvas from './MotionCanvas'
+import { signature } from './exhibits'
+import { useState } from 'react'
+import { Search, LayoutGrid, Rows3, ArrowRight } from 'lucide-react'
+import { ACTIVE_UID } from '../context/ProfileContext'
+import { useRecords, request } from './records'
 
-const KANBAN_COLS = ['Discovered', 'AI Shortlisted', 'TruGen Interviewed', 'Hired']
+const examples = [
+  {
+    id: 'cand-1',
+    name: 'Rohan Sharma',
+    role: 'Lead GenAI Engineer',
+    location: 'Delhi, India',
+    matchPct: 96.4,
+    skills: ['Python', 'PyTorch', 'FastAPI', 'Ray', 'CUDA'],
+    column: 'TruGen Interviewed',
+    metrics: { skillSim: 98, cultFit: 94, projRel: 96 },
+  },
+  {
+    id: 'cand-2',
+    name: 'Priya Patel',
+    role: 'Senior Full Stack AI Developer',
+    location: 'Bangalore, India',
+    matchPct: 94.2,
+    skills: ['React', 'TypeScript', 'Node.js', 'Python', 'Kafka'],
+    column: 'AI Shortlisted',
+    metrics: { skillSim: 95, cultFit: 92, projRel: 94 },
+  },
+  {
+    id: 'cand-3',
+    name: 'Arjun Mehta',
+    role: 'Distributed Systems & MLOps Lead',
+    location: 'Pune, India',
+    matchPct: 92.8,
+    skills: ['Python', 'Docker', 'Kubernetes', 'Triton', 'Kafka'],
+    column: 'Hired',
+    metrics: { skillSim: 92, cultFit: 95, projRel: 91 },
+  },
+  {
+    id: 'cand-4',
+    name: 'Ananya Deshmukh',
+    role: 'Computer Vision AI Researcher',
+    location: 'Hyderabad, India',
+    matchPct: 89.5,
+    skills: ['Python', 'PyTorch', 'OpenCV', 'ONNX'],
+    column: 'Discovered',
+    metrics: { skillSim: 88, cultFit: 90, projRel: 89 },
+  },
+]
 
-export default function RecruiterStudio({ darkMode }) {
-  const { userId, activeCandidate, verifications } = useProfile()
-  const [jobDraft, setJobDraft] = useState({ title: '', company: '', location: '', skills: '', description: '' })
-  const [jobStatus, setJobStatus] = useState('')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [isSearching, setIsSearching] = useState(false)
-  const [candidateList, setCandidateList] = useState([])
-  const [stageError, setStageError] = useState('')
+const stages = ['Discovered', 'AI Shortlisted', 'TruGen Interviewed', 'Hired']
+const colors = ['#dda572', '#cca983', '#b8a98a', '#e6c69b']
+const metrics = ['Skills', 'Team fit', 'Projects']
 
-  useEffect(() => {
-    fetch(apiUrl(`/api/recruiter/candidates?owner_id=${encodeURIComponent(userId)}`))
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
-        if (Array.isArray(data?.candidates)) {
-          setCandidateList(
-            data.candidates.map(c => ({
-              id: c.id,
-              name: c.name,
-              role: c.role,
-              location: c.location,
-              matchPct: c.match,
-              skills: c.skills || [],
-              column: c.stage || 'Discovered',
-              metrics: { skillSim: c.match },
-            }))
-          )
-        }
-      })
-      .catch(() => {})
-  }, [userId])
+function Avatar({ candidate }) {
+  return (
+    <span className="initials" style={{ background: colors[candidate.colorIndex % colors.length] }}>
+      {candidate.name
+        .split(' ')
+        .map((w) => w[0])
+        .join('')}
+    </span>
+  )
+}
 
-  const G = darkMode
-
-  const handleRunVectorSearch = async () => {
-    setIsSearching(true)
+export default function RecruiterStudio() {
+  const [query, search] = useState('')
+  const [board, switchBoard] = useState(false)
+  const owner = '?owner_id=' + encodeURIComponent(ACTIVE_UID)
+  const { items, error, loading } = useRecords('recruiter/candidates' + owner, 'candidates')
+  const [moves, move] = useState({})
+  const [choice, choose] = useState(null)
+  const [status, inform] = useState('')
+  const [posting, publish] = useState(false)
+  const [busy, lock] = useState(false)
+  const [demo, showDemo] = useState(false)
+  const CANDIDATES = (items.length ? items : demo ? examples : []).map((c, i) => ({
+    ...c,
+    colorIndex: i,
+    column: c.stage || c.column || 'Discovered',
+    matchPct: c.match ?? c.matchPct,
+    metrics: c.metrics || { skills: c.match ?? 0 },
+  }))
+  const stage = (c) => moves[c.id] || c.column
+  async function update(c, next) {
+    if (busy || !next || next === stage(c)) return
+    choose(c)
+    if (!items.length) {
+      move({ ...moves, [c.id]: next })
+      inform('Sample stage updated locally.')
+      return
+    }
+    lock(true)
     try {
-      const r = await fetch(apiUrl(`/api/recruiter/candidates?owner_id=${encodeURIComponent(userId)}`))
-      if (r.ok) {
-        const data = await r.json()
-        const q = searchQuery.toLowerCase()
-        if (Array.isArray(data?.candidates)) {
-          setCandidateList(
-            data.candidates
-              .map(c => ({
-                id: c.id,
-                name: c.name,
-                role: c.role,
-                location: c.location,
-                matchPct: c.match,
-                skills: c.skills || [],
-                column: c.stage || 'Discovered',
-                metrics: { skillSim: c.match },
-              }))
-              .sort((a, b) => {
-                const aHit = a.skills.some(s => q.includes(s.toLowerCase())) ? 1 : 0
-                const bHit = b.skills.some(s => q.includes(s.toLowerCase())) ? 1 : 0
-                return bHit - aHit
-              })
-          )
-        }
-      }
+      const data = await request(
+        'recruiter/candidates/' + encodeURIComponent(c.id) + '/stage' + owner,
+        { stage: next },
+        'PATCH',
+      )
+      if (!data.success) throw Error()
+      move((prev) => ({ ...prev, [c.id]: next }))
+      inform(c.name + ' · ' + next)
     } catch {
-      // keep existing local list
+      inform('Stage change failed. Retry the move.')
     } finally {
-      setIsSearching(false)
+      lock(false)
     }
   }
-
-  const moveCandidateColumn = async (candId, nextCol) => {
-    setStageError('')
+  async function postJob(e) {
+    e.preventDefault()
+    if (busy) return
+    const form = e.currentTarget,
+      fields = Object.fromEntries(new FormData(form))
+    lock(true)
     try {
-      const response = await fetch(apiUrl(`/api/recruiter/candidates/${candId}/stage?owner_id=${encodeURIComponent(userId)}`), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stage: nextCol }),
+      const result = await request('jobs', {
+        ...fields,
+        owner_id: ACTIVE_UID,
+        salary: fields.salary.trim() || 'Not specified',
+        mode: fields.mode.trim() || 'On-site',
+        category: fields.category.trim() || 'Software',
+        skills: fields.skills
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean),
       })
-      if (!response.ok) throw new Error('Stage update failed')
-      setCandidateList(prev => prev.map(c => c.id === candId ? { ...c, column: nextCol } : c))
-    } catch { setStageError('Stage update failed. Please retry.') }
+      if (!result.job?.id) throw Error()
+      inform('Published ' + result.job.title)
+      form.reset()
+      publish(false)
+    } catch {
+      inform('Could not publish. Check the fields and try again.')
+    } finally {
+      lock(false)
+    }
   }
-
-  const publishJob = async (event) => {
-    event.preventDefault()
-    setJobStatus('')
-    try {
-      const response = await fetch(apiUrl('/api/jobs'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...jobDraft, owner_id: userId, skills: jobDraft.skills.split(',').map(skill => skill.trim()).filter(Boolean) }),
-      })
-      if (!response.ok) throw new Error('Job could not be published')
-      setJobDraft({ title: '', company: '', location: '', skills: '', description: '' })
-      setJobStatus('Job published. It is now available in the job board.')
-    } catch { setJobStatus('Job could not be published. Please retry.') }
+  const people = CANDIDATES.filter((c) =>
+    query
+      .trim()
+      .toLowerCase()
+      .split(/[,\s]+/)
+      .every((term) =>
+        [c.name, c.role, c.location, ...c.skills].some((field) => field.toLowerCase().includes(term)),
+      ),
+  )
+  const active = people.find((c) => c.id === choice?.id) || people[0]
+  function stageSelect(c) {
+    return (
+      <select
+        className="entry"
+        aria-label={'Stage for ' + c.name}
+        disabled={busy}
+        value={stage(c)}
+        onChange={(e) => update(c, e.target.value)}
+      >
+        {stages.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+    )
   }
-
   return (
-    <div className="view-enter space-y-6">
-      {stageError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{stageError}</p>}
-      <form onSubmit={publishJob} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">Publish a job</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {['title', 'company', 'location', 'skills'].map(field => <input key={field} aria-label={field} required={field !== 'skills'} value={jobDraft[field]} onChange={event => setJobDraft(current => ({ ...current, [field]: event.target.value }))} placeholder={field === 'skills' ? 'Skills, separated by commas' : field[0].toUpperCase() + field.slice(1)} className="rounded-lg border border-slate-300 p-2 text-sm" />)}
+    <div className="hiring">
+      <p className="eyebrow">
+        {loading
+          ? 'Loading applications…'
+          : items.length
+            ? 'Recruiter / Applications'
+            : error
+              ? 'Pipeline unavailable'
+              : demo
+                ? 'Sample pipeline'
+                : 'No applications yet'}
+      </p>
+      <div className="flex-line between">
+        <h1 className="display">Candidates.</h1>
+        <div className="view-switch">
+          <button aria-expanded={posting} onClick={() => publish(!posting)}>
+            {posting ? 'Close' : 'Post a job'}
+          </button>
+          <button aria-pressed={!board} onClick={() => switchBoard(false)}>
+            <Rows3 size={17} />
+            List
+          </button>
+          <button aria-pressed={board} onClick={() => switchBoard(true)}>
+            <LayoutGrid size={17} />
+            Board
+          </button>
         </div>
-        <textarea aria-label="Job description" value={jobDraft.description} onChange={event => setJobDraft(current => ({ ...current, description: event.target.value }))} placeholder="Job description" className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
-        <button type="submit" className="btn-indigo rounded-lg px-4 py-2 text-sm">Publish job</button>
-        {jobStatus && <p role="status" className="text-sm text-slate-700">{jobStatus}</p>}
-      </form>
-      {/* ── NATURAL LANGUAGE SEARCH BAR & VECTOR BUTTON (Checklist Req) ── */}
-      <div className={`p-6 rounded-2xl border transition-all ${
-        G ? 'bg-[#0f172a] text-white border-white/10 shadow-xl' : 'bg-white text-slate-900 border-slate-200 shadow-md'
-      }`}>
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-bold text-indigo-400 whitespace-nowrap">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" /> Candidate search
-            </span>
-            <span className="text-xs font-bold text-emerald-500 whitespace-nowrap">
-              {candidateList.length} applicants
-            </span>
-          </div>
-
-          <h2 className="text-xl font-black">Recruiter AI Copilot Talent Search</h2>
-
-          {(activeCandidate.name || verifications.length > 0) && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#085c3e]/20 bg-[#e3f5ec] px-3.5 py-2 text-xs text-[#085c3e]">
-              <span className="font-extrabold">Active Profile Synced:</span>
-              <span className="font-bold text-[#0f0f0f]">{activeCandidate.name || 'Demo Candidate'}</span>
-              {verifications.length > 0 && (
-                <span className="rounded-full bg-white border border-[#085c3e]/20 px-2 py-0.5 text-[10px] font-bold">
-                  {verifications.length} live verification(s)
-                </span>
-              )}
-            </div>
+      </div>
+      <p role="status">{status}</p>
+      {posting && (
+        <form className="post-job" onSubmit={postJob}>
+          {['title', 'company', 'location', 'salary', 'mode', 'category', 'skills', 'description'].map(
+            (field) => (
+              <label key={field}>
+                {field === 'skills' ? 'Skills, separated by commas' : field}
+                <input
+                  className="entry"
+                  name={field}
+                  required={['title', 'company', 'location'].includes(field)}
+                  minLength={field === 'title' ? 3 : ['company', 'location'].includes(field) ? 2 : undefined}
+                />
+              </label>
+            ),
           )}
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className={`relative flex-1 flex items-center rounded-xl border px-3.5 py-3 ${
-              G ? 'border-white/20 bg-white/5 text-white' : 'border-slate-300 bg-slate-50 text-slate-900'
-            }`}>
-              <Search className="h-4 w-4 text-indigo-400 mr-2.5 shrink-0" />
-              <input
-                id="recruiter-vector-search"
-                name="searchQuery"
-                aria-label="Candidate vector search query"
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Type natural language query (e.g. Find GenAI lead with PyTorch & Triton)..."
-                className="w-full bg-transparent text-xs outline-none font-medium"
-              />
-            </div>
-
-            <button
-              onClick={handleRunVectorSearch}
-              disabled={isSearching}
-              className="btn-indigo px-6 py-3 text-xs font-extrabold flex items-center gap-2 shrink-0"
-            >
-              {isSearching ? 'Executing HNSW Search...' : 'Run Vector Search ✦'}
-            </button>
+          <button disabled={busy} className="action">
+            Publish job
+          </button>
+        </form>
+      )}
+      <label className="talent-search">
+        <Search size={20} />
+        <input
+          type="search"
+          placeholder="Name, role, city or skills"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <span className="mono">
+          {people.length} / {CANDIDATES.length}
+        </span>
+      </label>
+      {!CANDIDATES.length ? (
+        <div className="pipeline-empty">
+          <MotionCanvas create={signature} value={{ index: 0, scores: [80, 70, 90] }} />
+          <p>
+            {loading
+              ? 'Loading…'
+              : error
+                ? 'Check the API connection and retry.'
+                : 'Publish a job and applications will appear here.'}
+          </p>
+          <button className="subtle" disabled={loading} onClick={() => showDemo(true)}>
+            View sample candidates
+          </button>
+        </div>
+      ) : !active ? (
+        <button className="subtle" onClick={() => search('')}>
+          No match · Clear search
+        </button>
+      ) : board ? (
+        <>
+          <div className="board-exhibit">
+            <MotionCanvas
+              create={signature}
+              value={{
+                index: stages.indexOf(stage(active)),
+                scores: items.length
+                  ? [active.matchPct ?? 0, active.skills.length, stages.indexOf(stage(active))]
+                  : Object.values(active.metrics),
+              }}
+            />
+            <p>
+              {active.name} · {stage(active)}
+              <br />
+              Drag a candidate between stages or use their stage menu.
+            </p>
           </div>
-        </div>
-      </div>
-
-      {/* ── CANDIDATE MATCH CARDS (Checklist Req: Min 3 cards with match metrics) ── */}
-      <div className="space-y-4">
-        <h3 className={`text-lg font-black ${G ? 'text-white' : 'text-slate-900'}`}>
-          Top Matched Candidates (Cosine Vector Similarity)
-        </h3>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {candidateList.slice(0, 3).map(cand => (
-            <div
-              key={cand.id}
-              className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 ${
-                G ? 'glass border-white/10 text-white' : 'glass-light border-slate-200 text-slate-900 bg-white/95'
-              }`}
-            >
+          <div className="pipeline">
+            {stages.map((name, i) => {
+              const members = people.filter((c) => stage(c) === name)
+              return (
+                <section
+                  key={name}
+                  style={{ '--lane': colors[i] }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    const item = people.find((c) => c.id === e.dataTransfer.getData('text/plain'))
+                    if (item) update(item, name)
+                  }}
+                >
+                  <h2>
+                    {name}
+                    <span>{members.length}</span>
+                  </h2>
+                  {members.map((c) => (
+                    <article
+                      key={c.id}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData('text/plain', c.id)}
+                    >
+                      <button
+                        onClick={() => {
+                          choose(c)
+                          switchBoard(false)
+                        }}
+                      >
+                        <Avatar candidate={c} />
+                        {c.name}
+                      </button>
+                      <p>{c.role}</p>
+                      {stageSelect(c)}
+                    </article>
+                  ))}
+                  {!members.length && <p>Drop a candidate here</p>}
+                </section>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="talent-list">
+          <div>
+            {people.map((c) => (
+              <button aria-pressed={c === active} key={c.id} onClick={() => choose(c)}>
+                <Avatar candidate={c} />
+                <span>
+                  <strong>{c.name}</strong>
+                  {c.role}
+                </span>
+                <span>{stage(c)}</span>
+                <b>{c.matchPct == null ? '—' : c.matchPct + '%'}</b>
+              </button>
+            ))}
+          </div>
+          <article key={active.id}>
+            <div className="flex-line">
+              <Avatar candidate={active} />
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white font-extrabold text-xs">
-                    {cand.name.split(' ').map(n=>n[0]).join('')}
-                  </div>
-                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-extrabold text-emerald-400">
-                    {cand.matchPct === null ? 'Skills unavailable' : `${cand.matchPct}% skills matched`}
-                  </span>
-                </div>
-
-                <h4 className="font-extrabold text-base mt-3">{cand.name}</h4>
-                <p className="text-xs text-indigo-400 font-bold">{cand.role}</p>
-                <p className={`text-[11px] ${G ? 'text-slate-400' : 'text-slate-500'}`}>{cand.location}</p>
-
-                {/* Match Breakdown Sub-metrics */}
-                <div className={`mt-3 pt-3 border-t text-center text-[10px] ${
-                  G ? 'border-white/10' : 'border-slate-200'
-                }`}>
-                  <div>
-                    <div className="text-slate-400">Skill overlap</div>
-                    <div className="font-bold text-indigo-400">{cand.matchPct === null ? '—' : `${cand.matchPct}%`}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1">
-                {cand.skills.map(s => (
-                  <span key={s} className="rounded bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-[9px] font-bold text-indigo-300">
-                    {s}
-                  </span>
-                ))}
+                <h2 className="subhead">{active.name}</h2>
+                {active.location}
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── HIRING PIPELINE KANBAN BOARD (Checklist Req: 4 columns & drag/move) ── */}
-      <div className={`p-6 rounded-2xl border ${
-        G ? 'bg-[#0f172a] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-md'
-      }`}>
-        <h3 className="text-lg font-black mb-4">Hiring Pipeline Kanban Board</h3>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {KANBAN_COLS.map(col => {
-            const colCands = candidateList.filter(c => c.column === col)
-
-            return (
-              <div key={col} className={`rounded-xl border p-4 space-y-3 ${
-                G ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
-              }`}>
-                <div className="flex items-center justify-between border-b pb-2 border-slate-300/30">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">{col}</span>
-                  <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                    {colCands.length}
-                  </span>
+            <p>{active.role}</p>
+            <div className="flex-line">
+              {active.skills.map((skill) => (
+                <button key={skill} onClick={() => search(skill)}>
+                  {skill}
+                </button>
+              ))}
+            </div>
+            <MotionCanvas
+              create={signature}
+              label="Next candidate"
+              onSelect={
+                people.length > 1
+                  ? () => choose(people[(people.indexOf(active) + 1) % people.length])
+                  : undefined
+              }
+              value={{
+                index: CANDIDATES.indexOf(active),
+                scores: items.length
+                  ? [active.matchPct ?? 0, active.skills.length, stages.indexOf(stage(active))]
+                  : Object.values(active.metrics),
+              }}
+            />
+            <div className="rating">
+              {(items.length && active.matchPct == null ? [] : Object.values(active.metrics)).map((v, i) => (
+                <div key={i}>
+                  <strong>{v}</strong>
+                  {items.length ? 'Skill match %' : metrics[i]}
                 </div>
-
-                <div className="space-y-2">
-                  {colCands.map(cand => (
-                    <div key={cand.id} className={`p-3 rounded-lg border text-xs space-y-2 ${
-                      G ? 'bg-[#0f172a] border-white/10 text-white' : 'bg-white border-slate-300 text-slate-900 shadow-2xs'
-                    }`}>
-                      <div className="font-bold">{cand.name}</div>
-                      <div className="text-[11px] text-slate-400">{cand.role}</div>
-
-                      <div className="flex gap-1 pt-1">
-                        {KANBAN_COLS.filter(c => c !== col).map(nextCol => (
-                          <button
-                            key={nextCol}
-                            onClick={() => moveCandidateColumn(cand.id, nextCol)}
-                            className="rounded bg-indigo-500/20 text-indigo-400 px-1.5 py-0.5 text-[9px] font-bold hover:bg-indigo-500/30"
-                          >
-                            → {nextCol.split(' ')[0]}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
+              ))}
+            </div>
+            {stageSelect(active)}
+            {stage(active) !== stages.at(-1) && (
+              <button
+                className="action"
+                disabled={busy}
+                onClick={() => update(active, stages[stages.indexOf(stage(active)) + 1])}
+              >
+                Move to next stage <ArrowRight size={16} />
+              </button>
+            )}
+          </article>
         </div>
-      </div>
+      )}
     </div>
   )
 }

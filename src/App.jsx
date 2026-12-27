@@ -1,23 +1,25 @@
-import { useState, useEffect } from 'react'
-import LeftSidebarRail    from './components/LeftSidebarRail'
-import Navbar             from './components/Navbar'
-import LandingPage        from './components/LandingPage'
-import ProfileBuilder     from './components/ProfileBuilder'     // M01 — Profile Builder
-import CareerGuidance     from './components/CareerGuidance'     // M04 — Career Guidance
-import RecruiterStudio    from './components/RecruiterStudio'     // M08 — Recruiter Studio
-import TruGenInterview    from './components/TruGenInterview'     // M07 — TruGen AI Interview
-import PitchAnalyzer      from './components/PitchAnalyzer'       // M09 — PPT Analyzer
-import FraudGuard         from './components/FraudGuard'          // M10 — Git-Forensics
-import HackathonPipeline  from './components/HackathonPipeline'   // M11 — Hackathon Pipeline
-import MultiAgentSwarm    from './components/MultiAgentSwarm'     // Bonus — AI Swarm
-import MercorExploreView  from './components/MercorExploreView'    // Legacy — Job Search
-import TuringJobCloud     from './components/TuringJobCloud'       // Legacy — Job Cloud
-import CodilitySandboxView from './components/CodilitySandboxView' // Legacy — Code Sandbox
-import ApplicationTracker  from './components/ApplicationTracker'  // Legacy — Applications
-import SkillVerification   from './components/SkillVerification'   // M06 — Skill Verification
-import CommandPalette      from './components/CommandPalette'
-import ErrorBoundary       from './components/ErrorBoundary'
-import { ProfileProvider } from './context/ProfileContext'
+import { useState, useEffect, lazy, Suspense } from 'react'
+import Navbar, { destinations } from './components/Navbar'
+import LandingPage from './components/LandingPage'
+import Stage from './components/Stage'
+import './workspace.css'
+import '@fontsource/cinzel/latin-400.css'
+import '@fontsource-variable/manrope/index.css'
+import './atmosphere.css'
+import './journey.css'
+const ProfileBuilder = lazy(() => import('./components/ProfileBuilder')) // M01 — Profile Builder
+const CareerGuidance = lazy(() => import('./components/CareerGuidance')) // M04 — Career Guidance
+const RecruiterStudio = lazy(() => import('./components/RecruiterStudio')) // M08 — Recruiter Studio
+const TruGenInterview = lazy(() => import('./components/TruGenInterview')) // M07 — TruGen AI Interview
+const PitchAnalyzer = lazy(() => import('./components/PitchAnalyzer')) // M09 — PPT Analyzer
+const FraudGuard = lazy(() => import('./components/FraudGuard')) // M10 — Git-Forensics
+const HackathonPipeline = lazy(() => import('./components/HackathonPipeline')) // M11 — Hackathon Pipeline
+const MultiAgentSwarm = lazy(() => import('./components/MultiAgentSwarm')) // Bonus — AI Swarm
+const MercorExploreView = lazy(() => import('./components/MercorExploreView')) // Legacy — Job Search
+const TuringJobCloud = lazy(() => import('./components/TuringJobCloud')) // Legacy — Job Cloud
+const CodilitySandboxView = lazy(() => import('./components/CodilitySandboxView')) // Legacy — Code Sandbox
+const ApplicationTracker = lazy(() => import('./components/ApplicationTracker')) // Legacy — Applications
+import ErrorBoundary from './components/ErrorBoundary'
 
 // ═══════════════════════════════════════════════════════════════
 // MODULE ROUTING — Add new modules here only.
@@ -26,125 +28,94 @@ import { ProfileProvider } from './context/ProfileContext'
 // ═══════════════════════════════════════════════════════════════
 const VIEWS = {
   // —— Applicant views ——
-  profile:  ProfileBuilder,        // M01 — Identity Resolution
-  career:   CareerGuidance,        // M04 — AI Career Guidance
-  skills:   SkillVerification,     // M06 — Skill Verification Arena
-  home:     ProfileBuilder,        // M01 — Same, quick-access alias
+  profile: ProfileBuilder, // M01 — Identity Resolution
+  career: CareerGuidance, // M04 — AI Career Guidance
+  home: ProfileBuilder, // M01 — Same, quick-access alias
 
   // —— Recruiter views ——
-  recruiter: RecruiterStudio,       // M12 — Recruiter Studio + Pipeline
-  trugen:    TruGenInterview,      // M07 — TruGen AI Video Interview Agent
-  pitch:     PitchAnalyzer,        // M09 — AI PPT Analyzer
-  fraud:     FraudGuard,           // M10 — Trust & Git-Forensics
-  hackathon: HackathonPipeline,    // M11 — Hackathon-to-Hiring Pipeline
-  swarm:     MultiAgentSwarm,      // Bonus — Multi-Agent AI Swarm
+  recruiter: RecruiterStudio, // M12 — Recruiter Studio + Pipeline
+  trugen: TruGenInterview, // M07 — TruGen AI Video Interview Agent
+  pitch: PitchAnalyzer, // M09 — AI PPT Analyzer
+  fraud: FraudGuard, // M10 — Trust & Git-Forensics
+  hackathon: HackathonPipeline, // M11 — Hackathon-to-Hiring Pipeline
+  swarm: MultiAgentSwarm, // Bonus — Multi-Agent AI Swarm
 
   // —— Legacy / utility views ——
-  mercor:    MercorExploreView,    // Job explore
-  turing:    TuringJobCloud,       // Developer cloud
-  codility:  CodilitySandboxView,  // Code sandbox
-  tracker:   ApplicationTracker,   // Application tracker
+  mercor: MercorExploreView, // Job explore
+  turing: TuringJobCloud, // Developer cloud
+  skills: lazy(() => import('./components/SkillVerification')),
+  codility: CodilitySandboxView, // Code sandbox
+  tracker: ApplicationTracker, // Application tracker
 }
 
-const RECRUITER_VIEWS = new Set(['recruiter', 'trugen', 'pitch', 'fraud', 'hackathon', 'swarm'])
-
-function readHashView() {
-  if (window.location.pathname === '/auth/github/callback' && new URLSearchParams(window.location.search).has('code')) return 'profile'
-  const raw = (window.location.hash || '').replace(/^#\/?/, '')
-  if (raw === 'landing' || !raw) return 'landing'
-  return VIEWS[raw] ? raw : 'landing'
+function route() {
+  if (location.pathname.endsWith('/auth/github/callback') && location.search.includes('code=')) {
+    return { mode: 'applicant', view: 'profile' }
+  }
+  const [, mode, view, roleId] = location.hash.split('/')
+  return destinations[mode]?.some?.(([key]) => key === view)
+    ? { mode, view, roleId }
+    : { mode: 'applicant', view: 'landing' }
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState(readHashView)
-  const [roleMode,   setRoleMode]   = useState(() => (RECRUITER_VIEWS.has(readHashView()) ? 'recruiter' : 'applicant'))
-  const [darkMode,   setDarkMode]   = useState(false)
-  const [cmdOpen,    setCmdOpen]    = useState(false)
-
+  const [{ mode, view, roleId }, setRoute] = useState(route)
   useEffect(() => {
-    const nextHash = activeView === 'landing' ? '' : `#/${activeView}`
-    if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash || window.location.pathname)
+    const sync = () => setRoute(route())
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('popstate', sync)
     }
-  }, [activeView])
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setCmdOpen(prev => !prev)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
-
   useEffect(() => {
-    document.body.style.backgroundColor = activeView === 'landing' ? '#ffffff' : (darkMode ? '#04080f' : '#f6f4f0')
-    document.body.style.backgroundImage = 'none'
-    document.body.classList.toggle('theme-dark', darkMode && activeView !== 'landing')
-    document.body.classList.toggle('theme-light', !darkMode || activeView === 'landing')
-  }, [darkMode, activeView])
-
-  const goToTargetView = (targetView = 'profile', explicitRole) => {
-    const resolved = targetView === 'landing' ? 'landing' : (VIEWS[targetView] ? targetView : 'profile')
-    setActiveView(resolved)
-    if (explicitRole) {
-      setRoleMode(explicitRole)
-    } else if (resolved !== 'landing') {
-      setRoleMode(RECRUITER_VIEWS.has(resolved) ? 'recruiter' : 'applicant')
-    }
+    const label = destinations[mode].find(([id]) => id === view)?.[1]
+    document.title = label ? label + ' · TalentIQ' : 'TalentIQ — Engineering careers'
+    if (view !== 'landing' || !location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
+    if (view === 'landing' && location.hash)
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+  }, [view, mode, roleId])
+  function enter(target, id) {
+    const next = destinations[mode].some(([key]) => key === target)
+      ? mode
+      : destinations.recruiter.some(([key]) => key === target)
+        ? 'recruiter'
+        : 'applicant'
+    const hash =
+      target === 'match'
+        ? '#match'
+        : target === 'landing'
+          ? ''
+          : '#/' + next + '/' + target + (id ? '/' + id : '')
+    if (location.hash !== hash) history.pushState(null, '', '/' + hash)
+    setRoute(route())
   }
-
-  if (activeView === 'landing') {
-    return (
-      <ProfileProvider>
-        <ErrorBoundary key="landing-boundary">
-          <LandingPage onEnter={goToTargetView} onOpenCommand={() => setCmdOpen(true)} darkMode={darkMode} />
-          <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={goToTargetView} />
-        </ErrorBoundary>
-      </ProfileProvider>
-    )
-  }
-
-  const ActiveComponent = VIEWS[activeView] || ProfileBuilder
-
+  const Page = VIEWS[view]
   return (
-    <ProfileProvider>
-      <div className={`flex min-h-screen font-sans transition-colors duration-300 ${
-      darkMode ? 'bg-[#04080f] text-slate-100' : 'bg-[#f6f4f0] text-[#0f0f0f]'
-    }`}>
-      <LeftSidebarRail
-        activeView={activeView}
-        setActiveView={goToTargetView}
-        roleMode={roleMode}
-        setRoleMode={setRoleMode}
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
-      />
-
-      <div className="flex flex-1 flex-col md:ml-[72px] pb-16 md:pb-0 min-h-screen">
-        <Navbar
-          activeView={activeView}
-          setActiveView={goToTargetView}
-          roleMode={roleMode}
-          setRoleMode={setRoleMode}
-          darkMode={darkMode}
-          setDarkMode={setDarkMode}
-          onOpenCommand={() => setCmdOpen(true)}
-        />
-
-        <main className="flex-1 overflow-y-auto px-6 py-8 sm:px-10">
-          <div className="mx-auto w-full max-w-screen-xl">
-            <ErrorBoundary key={activeView}>
-              <ActiveComponent key={activeView} onEnter={goToTargetView} darkMode={darkMode} />
+    <Stage view={view} roleId={roleId}>
+      {!Page ? (
+        <ErrorBoundary>
+          <LandingPage onEnter={enter} />
+        </ErrorBoundary>
+      ) : (
+        <div className="studio" data-page={view}>
+          <Navbar active={view} mode={mode} enter={enter} />
+          <main className="work" key={mode + view + roleId}>
+            <ErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="wait" role="status">
+                    Loading workspace…
+                  </div>
+                }
+              >
+                <Page darkMode roleId={roleId} onEnter={enter} />
+              </Suspense>
             </ErrorBoundary>
-          </div>
-        </main>
-      </div>
-
-      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onNavigate={goToTargetView} />
-      </div>
-    </ProfileProvider>
+          </main>
+        </div>
+      )}
+    </Stage>
   )
 }

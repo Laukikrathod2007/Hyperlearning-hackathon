@@ -1,0 +1,82 @@
+.interview .mia-lobby .transport {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.mia-lobby .transport p {
+  color: var(--haze);
+  max-width: 42ch;
+  text-wrap: balance;
+  font-size: 15px;
+}
+body:has(.mia-call[open]) {
+  overflow: hidden;
+}
+.mia-call {
+  margin: auto;
+  padding: 50px 0 0;
+  width: min(94vw, 1120px, 110dvh);
+  max-width: none;
+  max-height: 96dvh;
+  min-height: 160px;
+  background: transparent;
+  color: #fff9ea;
+  border: 0;
+  border-radius: 10px;
+
+}
+.mia-call::backdrop {
+  background: rgb(6 5 4 / 94%);
+  backdrop-filter: blur(14px);
+}
+.mia-call p {
+  padding: 64px 24px;
+  text-align: center;
+}
+.mia-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10001;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #080807cc;
+  border: 1px solid #fff5;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.mia-close:is(:hover, :focus-visible) {
+  color: #ffcd8b;
+  border-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mia-call[open] {
+    animation: mia-open 320ms ease-out;
+  }
+  @keyframes mia-open {
+    from { opacity: 0; transform: translateY(12px) scale(.97); }
+  }
+}
+.interview .rehearse.mia-lobby {
+  min-height: clamp(410px, calc(100svh - 228px), 790px);
+  padding-top: clamp(16px, 4svh, 44px);
+}
+.interview .mia-lobby .prompt h2 {
+  margin-block: 12px;
+}
+.interview .mia-lobby .transport .action {
+  padding: 0 24px;
+  border: 1px solid #eacc92;
+  border-radius: 24px;
+  background: #f1d39f;
+  color: #21160c;
+}
+.interview .mia-lobby .transport .action:hover:not(:disabled) {
+  background: #fff0d2;
+  color: #21160c;
+}
+.interview .mia-lobby .transport .action::after {
+  display: none;
+}

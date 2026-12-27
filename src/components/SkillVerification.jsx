@@ -1,9 +1,21 @@
 import { useState, useEffect } from 'react'
+import MotionCanvas from './MotionCanvas'
+import { lattice } from './exhibits'
 import { apiUrl } from '../lib/api'
 import { useProfile } from '../context/ProfileContext'
 import {
-  CheckCircle2, Code2, Github, Play, RefreshCw, ShieldCheck,
-  Sparkles, Terminal, Award, ExternalLink, AlertCircle, BookOpen
+  CheckCircle2,
+  Code2,
+  Github,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Award,
+  ExternalLink,
+  AlertCircle,
+  BookOpen,
 } from 'lucide-react'
 
 const SKILLS = [
@@ -39,16 +51,19 @@ function renderInlineCode(text) {
   if (!text || !text.includes('`')) return text
   return text.split(/(`[^`]+`)/g).map((part, i) =>
     part.startsWith('`') && part.endsWith('`') ? (
-      <code key={i} className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+      <code
+        key={i}
+        className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700"
+      >
         {part.slice(1, -1)}
       </code>
     ) : (
       part
-    )
+    ),
   )
 }
 
-export default function SkillVerification({ darkMode }) {
+export default function SkillVerification({ darkMode, roleId: jobId }) {
   const G = darkMode
   const { userId, activeCandidate, recordVerification, refreshVerifications, verifications } = useProfile()
 
@@ -71,18 +86,21 @@ export default function SkillVerification({ darkMode }) {
   // ── Coding Sandbox State ─────────────────────────────────────
   const [language, setLanguage] = useState('python3')
   const [code, setCode] = useState(DEFAULT_CODE)
+  const [execError, failRun] = useState('')
   const [execResult, setExecResult] = useState(null)
   const [execLoading, setExecLoading] = useState(false)
   const [codeAnalysis, setCodeAnalysis] = useState(null)
 
   useEffect(() => {
     let active = true
+    setMcqBank(null)
+    failRun('')
     setMcqLoading(true)
     setGradeResult(null)
     setAnswers({})
     fetch(apiUrl(`/api/verification/mcq/${selectedSkill}`))
-      .then(r => (r.ok ? r.json() : null))
-      .then(data => {
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
         if (active && data) setMcqBank(data)
       })
       .catch(() => {})
@@ -102,11 +120,14 @@ export default function SkillVerification({ darkMode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skill: selectedSkill, answers, user_id: userId }),
       })
+      if (!r.ok) throw Error()
       if (r.ok) {
         const data = await r.json()
         setGradeResult(data)
         await refreshVerifications()
       }
+    } catch {
+      failRun('Unable to grade the assessment.')
     } finally {
       setGrading(false)
     }
@@ -117,7 +138,10 @@ export default function SkillVerification({ darkMode }) {
     setGhLoading(true)
     try {
       const r = await fetch(apiUrl(`/api/skill/github/${encodeURIComponent(ghUsername.trim())}`))
+      if (!r.ok) throw Error()
       if (r.ok) setGhResult(await r.json())
+    } catch {
+      failRun('Unable to analyze the GitHub account.')
     } finally {
       setGhLoading(false)
     }
@@ -132,20 +156,25 @@ export default function SkillVerification({ darkMode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ repo_url: repoUrl.trim() }),
       })
+      if (!r.ok) throw Error()
       if (r.ok) setRepoResult(await r.json())
+    } catch {
+      failRun('Unable to analyze the repository.')
     } finally {
       setRepoLoading(false)
     }
   }
 
   const handleExecuteCode = async () => {
+    failRun('')
+    setExecResult(null)
     setExecLoading(true)
     try {
       const [execRes, analyzeRes] = await Promise.all([
         fetch(apiUrl('/api/skill/execute'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ language, code }),
+          body: JSON.stringify({ language, code, user_id: userId, job_id: jobId }),
         }),
         fetch(apiUrl('/api/skill/analyze-code'), {
           method: 'POST',
@@ -153,25 +182,35 @@ export default function SkillVerification({ darkMode }) {
           body: JSON.stringify({ language, code }),
         }),
       ])
+      if (!execRes.ok) {
+        const data = await execRes.json().catch(() => ({}))
+        throw Error(typeof data.detail === 'string' ? data.detail : 'Sandbox unavailable')
+      }
       if (execRes.ok) {
         const ex = await execRes.json()
         setExecResult(ex)
-        recordVerification({
-          kind: 'code',
-          skill: selectedSkill,
-          score: ex.passed ? 100 : 0,
-          passed: Boolean(ex.passed),
-          detail: ex.passed ? 'Live sandbox passed' : `Exit ${ex.exit_code}`,
-        })
+        if (!jobId)
+          recordVerification({
+            kind: 'code',
+            skill: selectedSkill,
+            score: ex.passed ? 100 : 0,
+            passed: Boolean(ex.passed),
+            detail: ex.passed ? 'Live sandbox passed' : `Exit ${ex.exit_code}`,
+          })
       }
       if (analyzeRes.ok) setCodeAnalysis(await analyzeRes.json())
+      await refreshVerifications()
+    } catch (e) {
+      failRun(e.message)
     } finally {
       setExecLoading(false)
     }
   }
 
   const cardCls = `rounded-2xl border p-6 transition-all ${
-    G ? 'bg-[#0f172a] border-white/10 text-white shadow-xl' : 'bg-white border-slate-200 text-slate-900 shadow-sm'
+    G
+      ? 'bg-[#0f172a] border-white/10 text-white shadow-xl'
+      : 'bg-white border-slate-200 text-slate-900 shadow-sm'
   }`
 
   const verifiedTier =
@@ -182,9 +221,21 @@ export default function SkillVerification({ darkMode }) {
         : 'In Progress'
 
   return (
-    <div className="view-enter space-y-6">
+    <div className="integrated view-enter space-y-6">
+      {execError && <p role="alert">{execError}</p>}
       {/* ── HackerEarth-style Challenge & Verification Banner ── */}
       <div className={cardCls}>
+        <MotionCanvas
+          create={lattice}
+          label="Next skill"
+          onSelect={() =>
+            setSelectedSkill(SKILLS[(SKILLS.findIndex((s) => s.id === selectedSkill) + 1) % SKILLS.length].id)
+          }
+          value={{
+            status: execLoading ? 'running' : execResult ? 'done' : 'idle',
+            length: code.length + selectedSkill.length,
+          }}
+        />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -202,12 +253,13 @@ export default function SkillVerification({ darkMode }) {
             </div>
             <h1 className="text-2xl font-black tracking-tight mt-2">Skill Verification Arena</h1>
             <p className={`text-xs mt-1 ${G ? 'text-slate-300' : 'text-slate-500'}`}>
-              Proof of ability, not self-reported claims — graded MCQs, GitHub originality checks, and live code execution.
+              Proof of ability, not self-reported claims — graded MCQs, GitHub originality checks, and live
+              code execution.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {SKILLS.map(s => (
+            {SKILLS.map((s) => (
               <button
                 key={s.id}
                 onClick={() => setSelectedSkill(s.id)}
@@ -242,11 +294,13 @@ export default function SkillVerification({ darkMode }) {
                 </p>
               </div>
               {gradeResult && (
-                <span className={`rounded-full px-3 py-1 text-xs font-extrabold ${
-                  gradeResult.score_pct >= 66
-                    ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-600 border border-amber-500/30'
-                }`}>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-extrabold ${
+                    gradeResult.score_pct >= 66
+                      ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-600 border border-amber-500/30'
+                  }`}
+                >
                   Score: {gradeResult.correct}/{gradeResult.total} ({gradeResult.score_pct}%)
                 </span>
               )}
@@ -263,7 +317,7 @@ export default function SkillVerification({ darkMode }) {
             ) : (
               <div className="mt-4 space-y-4">
                 {mcqBank.questions.map((q, qi) => {
-                  const feedback = gradeResult?.results?.find(r => r.id === q.id)
+                  const feedback = gradeResult?.results?.find((r) => r.id === q.id)
                   return (
                     <div
                       key={q.id}
@@ -281,7 +335,7 @@ export default function SkillVerification({ darkMode }) {
                             <button
                               key={oi}
                               type="button"
-                              onClick={() => setAnswers(prev => ({ ...prev, [q.id]: oi }))}
+                              onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oi }))}
                               className={`text-left px-3 py-2 rounded-lg border text-xs font-medium transition-all ${
                                 picked
                                   ? 'border-indigo-500 bg-indigo-500/15 text-indigo-600 font-bold'
@@ -296,7 +350,9 @@ export default function SkillVerification({ darkMode }) {
                         })}
                       </div>
                       {feedback && (
-                        <p className={`text-[11px] font-semibold ${feedback.correct ? 'text-emerald-600' : 'text-rose-500'}`}>
+                        <p
+                          className={`text-[11px] font-semibold ${feedback.correct ? 'text-emerald-600' : 'text-rose-500'}`}
+                        >
                           {feedback.correct ? '✓ Correct — ' : '✕ Incorrect — '}
                           {feedback.explanation}
                         </p>
@@ -314,7 +370,11 @@ export default function SkillVerification({ darkMode }) {
               disabled={grading || !mcqBank?.questions?.length}
               className="btn-indigo px-5 py-2.5 text-xs font-extrabold flex items-center gap-2 disabled:opacity-50"
             >
-              {grading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {grading ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
               Submit & Grade MCQ
             </button>
           </div>
@@ -333,7 +393,10 @@ export default function SkillVerification({ darkMode }) {
           </div>
 
           <div className="space-y-3">
-            <label htmlFor="sv-github-username" className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <label
+              htmlFor="sv-github-username"
+              className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400"
+            >
               GitHub Username
             </label>
             <div className="flex gap-2">
@@ -341,9 +404,9 @@ export default function SkillVerification({ darkMode }) {
                 id="sv-github-username"
                 name="githubUsername"
                 value={ghUsername}
-                onChange={e => setGhUsername(e.target.value)}
+                onChange={(e) => setGhUsername(e.target.value)}
                 placeholder="octocat"
-                className={`flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${
+                className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${
                   G ? 'border-white/15 bg-white/5 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'
                 }`}
               />
@@ -357,22 +420,28 @@ export default function SkillVerification({ darkMode }) {
             </div>
 
             {ghResult && (
-              <div className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                G ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
-              }`}>
+              <div
+                className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                  G ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
+                }`}
+              >
                 <div className="flex items-center justify-between font-bold">
                   <span>@{ghResult.username}</span>
                   <span className="text-emerald-600">Originality: {ghResult.originality_score}%</span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Repos: {ghResult.profile?.public_repos ?? '—'} · Stars: {ghResult.profile?.total_stars ?? 0} · Tutorial Risk: {ghResult.tutorial_risk}
+                  Repos: {ghResult.profile?.public_repos ?? '—'} · Stars: {ghResult.profile?.total_stars ?? 0}{' '}
+                  · Tutorial Risk: {ghResult.tutorial_risk}
                 </p>
               </div>
             )}
           </div>
 
           <div className="space-y-3 pt-2 border-t border-slate-200/60">
-            <label htmlFor="sv-repo-url" className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <label
+              htmlFor="sv-repo-url"
+              className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400"
+            >
               Repository URL
             </label>
             <div className="flex gap-2">
@@ -380,9 +449,9 @@ export default function SkillVerification({ darkMode }) {
                 id="sv-repo-url"
                 name="repoUrl"
                 value={repoUrl}
-                onChange={e => setRepoUrl(e.target.value)}
+                onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/user/repo"
-                className={`flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${
+                className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs outline-none ${
                   G ? 'border-white/15 bg-white/5 text-white' : 'border-slate-200 bg-slate-50 text-slate-900'
                 }`}
               />
@@ -398,9 +467,11 @@ export default function SkillVerification({ darkMode }) {
             </div>
 
             {repoResult && (
-              <div className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                G ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
-              }`}>
+              <div
+                className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                  G ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
+                }`}
+              >
                 <div className="flex items-center justify-between font-bold">
                   <span className="flex items-center gap-1">
                     {repoResult.valid_github_url ? (
@@ -439,7 +510,7 @@ export default function SkillVerification({ darkMode }) {
               name="language"
               aria-label="Programming language"
               value={language}
-              onChange={e => setLanguage(e.target.value)}
+              onChange={(e) => setLanguage(e.target.value)}
               className={`rounded-xl border px-3 py-2 text-xs font-bold outline-none ${
                 G ? 'border-white/15 bg-white/5 text-white' : 'border-slate-200 bg-slate-50 text-slate-800'
               }`}
@@ -452,7 +523,11 @@ export default function SkillVerification({ darkMode }) {
               disabled={execLoading}
               className="btn-indigo px-5 py-2 text-xs font-extrabold flex items-center gap-1.5"
             >
-              {execLoading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+              {execLoading ? (
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
               Compile & Test
             </button>
           </div>
@@ -460,9 +535,11 @@ export default function SkillVerification({ darkMode }) {
 
         <div className="mt-5 grid gap-5 lg:grid-cols-12">
           {/* Left Pane: Problem Statement */}
-          <div className={`lg:col-span-5 rounded-xl border p-4 space-y-3 ${
-            G ? 'border-white/10 bg-white/[0.02]' : 'border-slate-200 bg-slate-50/70'
-          }`}>
+          <div
+            className={`lg:col-span-5 rounded-xl border p-4 space-y-3 ${
+              G ? 'border-white/10 bg-white/[0.02]' : 'border-slate-200 bg-slate-50/70'
+            }`}
+          >
             <div className="flex items-center justify-between">
               <span className="text-sm font-black flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4 text-indigo-500" /> {SAMPLE_PROBLEM.title}
@@ -482,11 +559,17 @@ export default function SkillVerification({ darkMode }) {
                 ))}
               </ul>
             </div>
-            <div className={`rounded-lg p-3 font-mono text-[11px] space-y-1 ${
-              G ? 'bg-black/30 text-slate-300' : 'bg-white border border-slate-200 text-slate-700'
-            }`}>
-              <div><strong>Input:</strong> {SAMPLE_PROBLEM.sampleInput}</div>
-              <div><strong>Output:</strong> {SAMPLE_PROBLEM.sampleOutput}</div>
+            <div
+              className={`rounded-lg p-3 font-mono text-[11px] space-y-1 ${
+                G ? 'bg-black/30 text-slate-300' : 'bg-white border border-slate-200 text-slate-700'
+              }`}
+            >
+              <div>
+                <strong>Input:</strong> {SAMPLE_PROBLEM.sampleInput}
+              </div>
+              <div>
+                <strong>Output:</strong> {SAMPLE_PROBLEM.sampleOutput}
+              </div>
             </div>
           </div>
 
@@ -502,7 +585,7 @@ export default function SkillVerification({ darkMode }) {
                 name="code"
                 aria-label="Code editor"
                 value={code}
-                onChange={e => setCode(e.target.value)}
+                onChange={(e) => setCode(e.target.value)}
                 spellCheck={false}
                 className="w-full h-56 p-4 bg-[#070b14] text-emerald-300 font-mono text-xs leading-relaxed outline-none resize-none"
               />
@@ -518,18 +601,27 @@ export default function SkillVerification({ darkMode }) {
                   <div className="flex items-center gap-2">
                     {codeAnalysis && (
                       <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
-                        Complexity: {codeAnalysis.estimated_complexity} · Score {codeAnalysis.structure_score}/100
+                        Complexity: {codeAnalysis.estimated_complexity} · Score {codeAnalysis.structure_score}
+                        /100
                       </span>
                     )}
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                      execResult.passed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
-                    }`}>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded font-bold ${
+                        execResult.passed
+                          ? 'bg-emerald-500/20 text-emerald-400'
+                          : 'bg-rose-500/20 text-rose-400'
+                      }`}
+                    >
                       {execResult.passed ? 'PASSED' : 'FAILED'}
                     </span>
                   </div>
                 </div>
-                {execResult.stdout && <pre className="text-emerald-400 whitespace-pre-wrap">{execResult.stdout}</pre>}
-                {execResult.stderr && <pre className="text-rose-400 whitespace-pre-wrap">{execResult.stderr}</pre>}
+                {execResult.stdout && (
+                  <pre className="text-emerald-400 whitespace-pre-wrap">{execResult.stdout}</pre>
+                )}
+                {execResult.stderr && (
+                  <pre className="text-rose-400 whitespace-pre-wrap">{execResult.stderr}</pre>
+                )}
               </div>
             )}
           </div>

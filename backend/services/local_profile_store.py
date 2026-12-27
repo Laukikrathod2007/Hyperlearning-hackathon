@@ -73,6 +73,14 @@ def add_application(user_id, job_id, payload):
     now = datetime.now(timezone.utc).isoformat()
     payload = {**payload, "job_id": job_id}
     with connection() as db:
+        # Treat a retried submission for the same role and user as the same application.
+        db.execute("BEGIN IMMEDIATE")
+        existing = db.execute(
+            "SELECT payload FROM applications WHERE user_id = ? AND job_id = ? ORDER BY id DESC LIMIT 1",
+            (user_id, job_id),
+        ).fetchone()
+        if existing:
+            return json.loads(existing["payload"])
         cursor = db.execute("INSERT INTO applications (user_id, job_id, payload, created_at) VALUES (?, ?, ?, ?)", (user_id, job_id, json.dumps(payload), now))
         application_id = cursor.lastrowid
         payload["id"] = f"APP-{now[:4]}-{application_id}"

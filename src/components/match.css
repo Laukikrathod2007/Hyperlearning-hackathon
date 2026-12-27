@@ -1,0 +1,396 @@
+.experience {
+  height: 600svh;
+}
+.cinema #match {
+  min-height: 0;
+  padding: 0;
+  width: 0;
+  pointer-events: none;
+}
+.flight:has(.matcher) .world:before {
+  background: linear-gradient(90deg, #030913ed, transparent 62%);
+}
+.bench {
+  position: absolute;
+  top: 49%;
+  left: 8%;
+  transform: translateY(-50%);
+  width: min(40vw, 570px);
+  animation: bench-in 0.65s both;
+}
+@keyframes bench-in {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(-42%);
+  }
+}
+.bench-top,
+.bench-title,
+.bench-title > div,
+.match-status,
+.bench-actions,
+.sheet-title,
+.skill-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bench-top {
+  border-bottom: 1px solid #b7e5f42e;
+  padding-bottom: 18px;
+  color: #a8bccb;
+  font-size: 13px;
+}
+.bench-top span,
+.match-status span {
+  font: 12px monospace;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8ce7e3;
+}
+.bench-title {
+  margin-top: 26px;
+}
+.bench-title h1 {
+  font-size: clamp(34px, 4.55vw, 81px);
+  font-weight: 480;
+  line-height: 1.03;
+  letter-spacing: -0.065em;
+  animation: emerge 0.45s both;
+}
+.bench-title button,
+.sheet-title button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #b4c4dd4f;
+  border-radius: 50%;
+}
+.bench-title button:hover,
+.sheet-title button:hover {
+  background: #fff2;
+}
+.iq .bench-location,
+.skillsheet p {
+  color: #aec1cc;
+  font-size: 16px;
+  margin: 11px 0 28px;
+}
+.requirements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.iq .requirements button {
+  justify-content: start;
+  gap: 12px;
+  border: 1px solid #a6c9db38;
+  background: #89bdcc0c;
+  border-radius: 13px;
+  height: 54px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.requirements svg {
+  opacity: 0.7;
+}
+.iq .requirements button[aria-pressed='true'],
+.skill-set button[aria-pressed='true'] {
+  background: #83f2e71c;
+  border-color: #83f2e785;
+  color: #9ef8eb;
+}
+.iq .requirements button:hover {
+  background: #7fe0df21;
+}
+.match-status {
+  margin: 24px 0 32px;
+  gap: 20px;
+}
+.match-status > div {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.match-status i {
+  height: 3px;
+  flex: 1;
+  background: #ffffff2b;
+  transition: background 0.3s;
+}
+.match-status [data-lit='true'] {
+  background: #86eee6;
+  box-shadow: 0 0 14px #52e6d97a;
+}
+.bench-actions {
+  justify-content: start;
+  gap: 24px;
+  font-size: 14px;
+}
+.bench-actions button:first-child {
+  padding: 14px 22px;
+  background: #ecf8ff;
+  color: #07131d;
+  border-radius: 50px;
+  font-weight: 550;
+}
+.iq .bench-actions button:first-child:hover {
+  color: #10222b;
+  background: #94f1e7;
+  transform: translateY(-2px);
+}
+.genome-labels button {
+  position: absolute;
+  transform: translate(78px, -50%);
+  font: 12px monospace;
+  letter-spacing: 0.04em;
+  color: #dfedf7;
+  border-radius: 4px;
+  padding: 7px 10px;
+  background: #0c151eed;
+  border: 1px solid #ffffff2e;
+}
+.genome-labels button:nth-child(even) {
+  transform: translate(calc(-100% - 78px), -50%);
+}
+.genome-labels button:before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  width: 76px;
+  height: 1px;
+  background: linear-gradient(90deg, #fffa, #fff3);
+}
+.genome-labels button:nth-child(even):before {
+  left: 100%;
+  transform: rotate(180deg);
+}
+.genome-labels button[data-selected='true'] {
+  color: #95f9ed;
+  border-color: #74ebdb88;
+  box-shadow: 0 0 22px #48edcf38;
+}
+.static-world .genome-labels {
+  display: none;
+}
+.skillsheet {
+  margin: auto 0 auto auto;
+  padding: 0;
+  width: min(530px, 100%);
+  max-height: 100dvh;
+  height: 100dvh;
+  background: #0c161ef7;
+  color: white;
+  border: 0;
+  border-left: 1px solid #ffffff2e;
+  overscroll-behavior: contain;
+}
+.skillsheet[open] {
+  animation: side-in 0.38s ease-out;
+}
+@keyframes side-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+.skillsheet::backdrop {
+  background: #0006;
+  backdrop-filter: blur(8px);
+}
+.skillsheet > div {
+  padding: clamp(20px, 3vw, 44px);
+}
+.iq .skillsheet h2 {
+  font-size: 32px;
+}
+.iq .skillsheet p {
+  color: #a9bbc7;
+  font-size: 14px;
+  margin: 6px 0 18px;
+}
+.skill-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 15px;
+  background: #ffffff0d;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+}
+.skill-input button,
+.browse-link {
+  color: #99efe7;
+  font-size: 14px;
+}
+.skill-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 26px;
+}
+.skill-set button {
+  font-size: 13px;
+  border-radius: 40px;
+  padding: 7px 13px;
+  border: 1px solid #ffffff30;
+}
+.iq .rank-row {
+  width: 100%;
+  justify-content: space-between;
+  gap: 22px;
+  text-align: left;
+  padding: 12px 0;
+  border-top: 1px solid #ffffff26;
+  font-size: 16px;
+}
+.rank-row span:first-child {
+  flex: 1;
+}
+.iq .rank-row small {
+  display: block;
+  margin-top: 4px;
+  color: #96aebd;
+  font: 12px system-ui;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.browse-link {
+  margin: 20px 0;
+}
+@media (max-aspect-ratio: 11/10) {
+  .genome-labels {
+    display: none;
+  }
+  .flight:has(.matcher) .world:before {
+    background: linear-gradient(transparent 25%, #050c15ec 56%);
+  }
+  .bench {
+    width: min(89%, 530px);
+    inset: auto 0 11%;
+    margin: auto;
+    transform: none;
+    animation: emerge 0.6s both;
+  }
+  .bench-top {
+    padding-bottom: 10px;
+  }
+  .bench-top span,
+  .match-status span {
+    font-size: 10px;
+  }
+  .bench-title {
+    margin-top: 13px;
+  }
+  .bench-title h1 {
+    font-size: clamp(28px, 8vw, 46px);
+  }
+  .bench-title button {
+    width: 33px;
+    height: 33px;
+  }
+  .iq .bench-location {
+    font-size: 14px;
+    margin: 5px 0 13px;
+  }
+  .iq .requirements button {
+    height: 43px;
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 7px;
+  }
+  .match-status {
+    margin: 14px 0;
+  }
+  .bench-actions {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .bench-actions button:first-child {
+    padding: 12px 15px;
+  }
+}
+@media (max-height: 640px) {
+  .bench-top {
+    display: none;
+  }
+  .bench-title {
+    margin: 0;
+  }
+  .bench-title h1 {
+    font-size: 27px;
+  }
+  .iq .bench-location {
+    margin: 3px 0 10px;
+    font-size: 13px;
+  }
+  .iq .requirements button {
+    height: 34px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .match-status {
+    margin: 12px 0;
+  }
+  .bench-actions {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .bench-actions button:first-child {
+    padding: 10px 13px;
+  }
+  .genome-labels {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 11/10) and (max-width: 1000px) {
+  .bench {
+    left: 5%;
+    width: 46%;
+  }
+  .genome-labels button {
+    font-size: 10px;
+    transform: translate(42px, -50%);
+  }
+  .genome-labels button:nth-child(even) {
+    transform: translate(calc(-100% - 42px), -50%);
+  }
+  .genome-labels button:before {
+    width: 40px;
+  }
+}
+
+.bench-top span + span {
+  color: #a9bbc6;
+}
+.iq .pick-hint {
+  font-size: 14px;
+  color: #c5d8e6;
+  margin: 0 0 12px;
+}
+.iq .requirements button[aria-pressed='true'] svg {
+  animation: mark-on 0.32s ease-out;
+}
+@keyframes mark-on {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.4);
+  }
+}
+@media (max-height: 640px) {
+  .iq .pick-hint {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .bench-actions {
+    gap: 9px;
+  }
+  .bench-actions button {
+    font-size: 12px;
+  }
+  .bench-actions button:first-child {
+    padding: 11px 12px;
+  }
+}
