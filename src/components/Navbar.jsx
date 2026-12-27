@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Globe, Bell, Sun, Moon } from 'lucide-react'
+import { Globe, Bell, Sun, Moon, Search } from 'lucide-react'
 import { apiUrl } from '../lib/api'
 
 // ═══════════════════════════════════════════════════════════════
@@ -29,7 +29,7 @@ const VIEW_META = {
   codility:  { title: 'Code Sandbox IDE',                 sub: 'Judge0 · Live code assessment' },
 }
 
-export default function Navbar({ activeView, setActiveView, roleMode, darkMode, setDarkMode }) {
+export default function Navbar({ activeView, setActiveView, roleMode, darkMode, setDarkMode, onOpenCommand }) {
   const [apiOnline, setApiOnline] = useState(null)
   const meta = VIEW_META[activeView] || VIEW_META.profile
   const isApplicant = roleMode === 'applicant'
@@ -81,7 +81,7 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode, 
         {apiOnline !== null && (
           <span
             title={apiOnline ? 'FastAPI Backend Connected' : 'Running with client fallback'}
-            className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold border ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold border whitespace-nowrap ${
               apiOnline
                 ? darkMode
                   ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
@@ -94,6 +94,22 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode, 
             <span className={`h-1.5 w-1.5 rounded-full ${apiOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
             {apiOnline ? 'API Live' : 'Offline Fallback'}
           </span>
+        )}
+
+        {onOpenCommand && (
+          <button
+            type="button"
+            onClick={onOpenCommand}
+            title="Search or Ask AI (Ctrl/Cmd + K)"
+            className={`hidden sm:inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-all ${
+              darkMode
+                ? 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                : 'border-[#e6e4df] bg-[#f6f4f0] text-[#5f5f5f] hover:text-[#0f0f0f] hover:border-[#085c3e]/40'
+            }`}
+          >
+            <Search className="h-3.5 w-3.5" />
+            <kbd className={`font-mono text-[10px] rounded px-1 border ${darkMode ? 'border-white/10 bg-black/20' : 'border-[#e6e4df] bg-white'}`}>⌘K</kbd>
+          </button>
         )}
 
         <button onClick={() => setActiveView('landing')}
@@ -123,8 +139,8 @@ export default function Navbar({ activeView, setActiveView, roleMode, darkMode, 
         <div className={`h-6 w-px ${darkMode ? 'bg-white/10' : 'bg-slate-200'}`} />
 
         <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveView(isApplicant ? 'profile' : 'recruiter')}>
-          <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-black text-white shadow-sm ${
-            isApplicant ? 'bg-indigo-600' : 'bg-purple-600'
+          <div className={`flex h-8 w-8 items-center justify-center rounded-xl text-[11px] font-black shadow-sm ${
+            isApplicant ? 'bg-[#085c3e] text-[#c4dc16]' : 'bg-[#0f0f0f] text-white'
           }`}>
             IQ
           </div>

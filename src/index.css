@@ -1,5 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;0,14..32,900;1,14..32,400;1,14..32,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;0,14..32,900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --color-canvas: #ffffff;
+  --color-surface-warm: #f6f4f0;
+  --color-surface-blue: #edf5fd;
+  --color-surface-peach: #fbf0e9;
+  --color-surface-lime: #f4f7e6;
+  --color-surface-pink: #fdeef6;
+
+  --color-hero-green: #085c3e;
+  --color-hero-sky: #7ccce5;
+  --color-badge-mint: #e3f5ec;
+  --color-accent-lime: #c4dc16;
+  --color-accent-blue: #2d7ff9;
+  --color-accent-orange: #e05a2b;
+  --color-accent-olive: #8fa914;
+  --color-accent-magenta: #e01e8c;
+
+  --color-ink: #0f0f0f;
+  --color-ink-muted: #5f5f5f;
+  --color-border-subtle: #e6e4df;
+
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
 
 /* ─────────────────────────────────────────────
    Base — Light mode default

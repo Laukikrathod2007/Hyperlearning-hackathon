@@ -30,13 +30,13 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
     <aside className={`fixed left-0 top-0 z-40 flex h-screen w-[72px] flex-col items-center justify-between py-4 transition-all ${
       darkMode
         ? 'bg-[#060b12] border-r border-white/[0.07]'
-        : 'bg-white border-r border-slate-200 shadow-sm'
+        : 'bg-white border-r border-[#e6e4df] shadow-sm'
     }`}>
       {/* Logo */}
       <div className="flex flex-col items-center gap-5 w-full px-2">
         <button
           onClick={() => setActiveView('landing')}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white font-black text-sm shadow-sm hover:bg-indigo-500 transition-colors"
+          className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#085c3e] text-[#c4dc16] font-black text-sm shadow-sm hover:opacity-90 transition-opacity"
           title="TalentIQ — Home"
         >
           IQ
@@ -56,19 +56,19 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
                 className={`relative group w-full flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 px-1 transition-all ${
                   active
                     ? darkMode
-                      ? 'bg-indigo-600/20 text-indigo-400'
-                      : 'bg-indigo-50 text-indigo-700'
+                      ? 'bg-emerald-500/20 text-[#c4dc16]'
+                      : 'bg-[#e3f5ec] text-[#085c3e]'
                     : darkMode
                       ? 'text-slate-500 hover:bg-white/5 hover:text-slate-200'
-                      : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'
+                      : 'text-[#5f5f5f] hover:bg-[#f6f4f0] hover:text-[#0f0f0f]'
                 }`}
               >
                 {active && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-indigo-600" />
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-[#085c3e]" />
                 )}
-                <Icon className={`h-[18px] w-[18px] ${active ? (darkMode ? 'text-indigo-400' : 'text-indigo-600') : ''}`} />
-                <span className={`text-[9px] font-bold tracking-tight leading-none ${
-                  active ? (darkMode ? 'text-indigo-400' : 'text-indigo-700') : ''
+                <Icon className={`h-[18px] w-[18px] ${active ? (darkMode ? 'text-[#c4dc16]' : 'text-[#085c3e]') : ''}`} />
+                <span className={`text-[9px] font-bold tracking-tight leading-tight pb-0.5 ${
+                  active ? (darkMode ? 'text-[#c4dc16]' : 'text-[#085c3e]') : ''
                 }`}>
                   {label}
                 </span>
@@ -87,8 +87,8 @@ export default function LeftSidebarRail({ activeView, setActiveView, roleMode, s
             setActiveView(next === 'applicant' ? 'profile' : 'recruiter')
           }}
           title={`Switch to ${isApplicant ? 'Recruiter Studio' : 'Applicant Portal'}`}
-          className={`flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black text-white transition-all shadow-sm ${
-            isApplicant ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-purple-600 hover:bg-purple-500'
+          className={`flex h-9 w-9 items-center justify-center rounded-xl text-[10px] font-black transition-all shadow-sm ${
+            isApplicant ? 'bg-[#085c3e] text-[#c4dc16] hover:opacity-90' : 'bg-[#0f0f0f] text-white hover:bg-[#085c3e]'
           }`}
         >
           {isApplicant ? 'AP' : 'RS'}

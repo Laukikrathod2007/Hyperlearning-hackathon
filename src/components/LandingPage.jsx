@@ -1,414 +1,567 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import {
-  Sparkles, ArrowRight, ShieldCheck, Code2, Brain, Video,
-  Zap, ChevronRight, Star, Globe, Shield, Terminal, BarChart3,
-  Check, Users, Lock, ChevronDown, Trophy, Bot, HelpCircle, FileText,
-  Briefcase, Target, TrendingUp, Clock, Building2
+  ArrowRight, Search, Sparkles, CheckCircle2, Shield, Video,
+  BarChart3, Trophy, Bot, UserCheck, Layers, GitBranch, Briefcase
 } from 'lucide-react'
+import { apiUrl } from '../lib/api'
 
-/* ─── Data ─────────────────────────────────────────── */
-const PIPELINE_STAGES = [
+const MODULES = [
+  { num: 'MODULE 01', id: 'profile', role: 'applicant', title: 'Identity Resolution', desc: 'Fuse resume, LinkedIn, GitHub & certificates into one verified Master Talent Identity.' },
+  { num: 'MODULE 02', id: 'skills', role: 'applicant', title: 'Skill Verification Arena', desc: 'Deterministic MCQs, GitHub originality checks & split-pane Python execution sandbox.' },
+  { num: 'MODULE 03', id: 'career', role: 'applicant', title: 'AI Career Guidance', desc: 'Actionable skill-gap analysis and personalized role readiness roadmaps.' },
+  { num: 'MODULE 04', id: 'mercor', role: 'applicant', title: 'Job Marketplace', desc: 'Browse verified engineering roles in India with transparent INR compensation bands.' },
+  { num: 'MODULE 05', id: 'tracker', role: 'applicant', title: 'Application Tracker', desc: 'Real-time pipeline stages backed by SHA-256 verification receipts.' },
+  { num: 'MODULE 06', id: 'trugen', role: 'recruiter', title: 'TruGen AI Interview', desc: 'WebRTC video interview with MediaPipe FaceMesh, STT/TTS & independent LLM scoring.' },
+  { num: 'MODULE 07', id: 'fraud', role: 'recruiter', title: 'FraudGuard Forensics', desc: 'Commit velocity variance, GPG signature validation & Merkle root integrity.' },
+  { num: 'MODULE 08', id: 'recruiter', role: 'recruiter', title: 'Recruiter Studio', desc: 'Vector-style candidate search and persistent 4-stage Kanban hiring pipeline.' },
+  { num: 'MODULE 09', id: 'hackathon', role: 'recruiter', title: 'Hackathon Pipeline', desc: 'Live team leaderboard, PR contribution charts, salary predictor & offer generator.' },
+  { num: 'MODULE 10', id: 'pitch', role: 'recruiter', title: 'AI PPT Pitch Analyzer', desc: 'Multimodal deck scorecard, architecture depth review & plagiarism risk check.' },
+  { num: 'MODULE 11', id: 'swarm', role: 'recruiter', title: 'Multi-Agent AI Swarm', desc: '5 specialized evaluation agents deliberating toward a single consensus score.' },
+  { num: 'MODULE 12', id: 'codility', role: 'applicant', title: 'Code Sandbox IDE', desc: 'Direct Python 3 test execution with structural quality and complexity notes.' },
+]
+
+const SHOWCASE_TABS = [
+  { id: 'profile', label: 'Identity Resolution', role: 'applicant', tag: 'DATA LAYER', title: 'One verified identity from every source', desc: 'Uploads and GitHub OAuth data are parsed independently, cross-checked for discrepancies, and fused with confidence tags (verified, inferred, manual).' },
+  { id: 'skills', label: 'Skill Verification', role: 'applicant', tag: 'ASSESSMENT', title: 'Proof of ability, not self-reported claims', desc: 'Deterministic MCQ banks, repository originality scoring, and a live split-pane Python 3 execution console.' },
+  { id: 'career', label: 'Career Guidance', role: 'applicant', tag: 'GROWTH', title: 'Pinpoint gaps and chart your next role', desc: 'Transforms your fused talent profile into targeted skill upgrades and clear milestone roadmaps.' },
+  { id: 'fraud', label: 'Fraud Prevention', role: 'recruiter', tag: 'TRUST', title: 'Verify commit cadence and GPG integrity', desc: 'Spots bulk code dumps, checks repository originality, and computes cryptographic Merkle fingerprints.' },
+  { id: 'recruiter', label: 'Recruiter Studio', role: 'recruiter', tag: 'HIRING', title: 'Shortlist and advance candidates live', desc: 'Query real candidate profiles by skill and move applicants across Kanban stages backed by FastAPI.' },
+  { id: 'trugen', label: 'AI Interview', role: 'recruiter', tag: 'SCREENING', title: 'Automated video interviews with rubric scoring', desc: 'Browser WebRTC capture paired with FaceMesh telemetry, speech I/O, and an independent evaluator prompt.' },
+  { id: 'hackathon', label: 'Hackathon Pipeline', role: 'recruiter', tag: 'EXECUTION', title: 'Turn competition winners into hires', desc: 'Live leaderboard, PR velocity breakdown, campus heatmap, salary predictor, and instant offer drafts.' },
+]
+
+const PILLARS = [
   {
-    id: 0, stage: 'Step 1', badge: 'Identity Verified',
-    title: 'AI Identity & FraudGuard Screen',
-    desc: 'SHA-256 Merkle hash verification, keystroke dynamics analysis, and GPG-signed commit forensics eliminate candidate impersonation at the source — before any interview begins.',
-    metrics: [{ label: 'Fraud Rate', value: '0.0%' }, { label: 'Organic Score', value: '97.4%' }, { label: 'Hash Verified', value: '100%' }],
-    icon: Shield, color: 'emerald',
+    eyebrow: 'DATA',
+    bg: 'bg-[#edf5fd]',
+    pillBg: 'bg-[#dbeafe] text-[#1d4ed8]',
+    accent: 'text-[#2d7ff9]',
+    btnBg: 'bg-[#2d7ff9] hover:bg-[#1e6ee0] text-white',
+    headingStart: 'Fuse every source into one ',
+    headingHighlight: 'Unified Talent Profile',
+    ctaLabel: 'Build Your Profile',
+    ctaView: 'profile',
+    ctaRole: 'applicant',
+    linkLabel: 'Explore profile fusion',
+    stat: 'Cross-source verification with confidence scoring across resume, GitHub & certificates.',
+    chips: ['Resume PDF', 'GitHub OAuth', 'LinkedIn Export', 'Certificates'],
+    icon: Layers,
   },
   {
-    id: 1, stage: 'Step 2', badge: 'AI Evaluated',
-    title: 'TruGen AI Video Interview Sandbox',
-    desc: '15-minute structured async video interviews powered by real-time gaze tracking, speech pace analysis (WPM), and EU AI Act–compliant confidence scoring.',
-    metrics: [{ label: 'Speech Conf.', value: '97.8%' }, { label: 'Gaze Stability', value: '98.4%' }, { label: 'Avg. Latency', value: '380ms' }],
-    icon: Video, color: 'blue',
+    eyebrow: 'AGENTS',
+    bg: 'bg-[#fbf0e9]',
+    pillBg: 'bg-[#fde2d2] text-[#c2410c]',
+    accent: 'text-[#e05a2b]',
+    btnBg: 'bg-[#e05a2b] hover:bg-[#c84d22] text-white',
+    headingStart: 'Deploy agents that ',
+    headingHighlight: 'verify skills, not claims',
+    ctaLabel: 'Verify Skills',
+    ctaView: 'skills',
+    ctaRole: 'applicant',
+    linkLabel: 'Try the coding arena',
+    stat: 'Deterministic MCQs, live Python 3 execution, and TruGen AI interviews working in real time.',
+    chips: ['MCQ Grader', 'GitHub Analyzer', 'Python Sandbox', 'TruGen Agent'],
+    icon: Bot,
   },
   {
-    id: 2, stage: 'Step 3', badge: 'Code Assessed',
-    title: 'Live Code Sandbox (Judge0 Pytest)',
-    desc: 'Candidates solve backend system design and algorithmic challenges in a live VS Code sandbox with automated Judge0 pytest test suites and time complexity grading.',
-    metrics: [{ label: 'Test Score', value: '100/100' }, { label: 'Time Cmplx.', value: 'O(N logN)' }, { label: 'Tests Passed', value: '4/4' }],
-    icon: Code2, color: 'violet',
+    eyebrow: 'ORCHESTRATION',
+    bg: 'bg-[#f4f7e6]',
+    pillBg: 'bg-[#e8f0b8] text-[#4d5d09]',
+    accent: 'text-[#6c820f]',
+    btnBg: 'bg-[#c4dc16] hover:bg-[#b5cb12] text-[#0f0f0f]',
+    headingStart: 'Orchestrate 12 modules on ',
+    headingHighlight: 'one shared API layer',
+    ctaLabel: 'Open Recruiter Studio',
+    ctaView: 'recruiter',
+    ctaRole: 'recruiter',
+    linkLabel: 'View AI Swarm console',
+    stat: '34 FastAPI endpoints with automatic heuristic fallbacks so every demo stays responsive.',
+    chips: ['FastAPI v2', 'Groq + Gemini', 'Supabase + pgvector', 'Live Fallbacks'],
+    icon: GitBranch,
   },
   {
-    id: 3, stage: 'Step 4', badge: 'Matched',
-    title: 'AI Skill Graph & Enterprise Match',
-    desc: 'Candidate skill vectors are matched to enterprise job requirements using HNSW cosine search, DEI-blind scoring, and company direct introduction in under 24 hours.',
-    metrics: [{ label: 'Match Precision', value: '98.4%' }, { label: 'Time to Offer', value: '< 24h' }, { label: 'DEI Blind', value: '100%' }],
-    icon: Brain, color: 'indigo',
+    eyebrow: 'EXECUTION',
+    bg: 'bg-[#fdeef6]',
+    pillBg: 'bg-[#fad6e8] text-[#be185d]',
+    accent: 'text-[#e01e8c]',
+    btnBg: 'bg-[#e01e8c] hover:bg-[#c41879] text-white',
+    headingStart: 'Turn hackathon results ',
+    headingHighlight: 'into verified hires',
+    ctaLabel: 'Explore Pipeline',
+    ctaView: 'hackathon',
+    ctaRole: 'recruiter',
+    linkLabel: 'Review FraudGuard checks',
+    stat: 'From leaderboard rankings and PR contribution telemetry straight to conditional offer letters.',
+    chips: ['Leaderboards', 'PR Analytics', 'Salary Predictor', 'Offer Letters'],
+    icon: Trophy,
   },
 ]
 
-const FEATURES = [
-  { icon: Shield, title: 'Zero-Fraud Guarantee', desc: 'SHA-256 commit forensics and keystroke dynamics eliminate fake profiles automatically.', badge: 'FraudGuard' },
-  { icon: Video, title: 'AI Video Screening', desc: '15-min async video interviews with real-time gaze, speech, and confidence analysis.', badge: 'TruGen AI' },
-  { icon: Code2, title: 'Live Code Sandbox', desc: 'Judge0-powered pytest sandbox evaluates code quality, correctness, and time complexity.', badge: 'IDE' },
-  { icon: Brain, title: 'Smart Candidate Matching', desc: 'HNSW vector search matches skill graphs to roles with 98.4% precision.', badge: 'AI Match' },
-  { icon: Target, title: 'Indian Market Focus', desc: 'INR-verified salary packages, Indian candidate profiles, and top tech companies.', badge: '₹ LPA' },
-  { icon: TrendingUp, title: 'End-to-End Hiring', desc: 'From job post to offer letter in under 24 hours with full pipeline visibility.', badge: '< 24h' },
-]
+export default function LandingPage({ onEnter, onOpenCommand }) {
+  const [activeTab, setActiveTab] = useState('profile')
+  const [apiHealth, setApiHealth] = useState(null)
+  const [liveCandidates, setLiveCandidates] = useState([])
+  const [liveLeaderboard, setLiveLeaderboard] = useState([])
+  const [mcqCount, setMcqCount] = useState(null)
 
-const FAQS = [
-  {
-    q: 'How does TalentIQ prevent fraudulent candidates and proxy interviews?',
-    a: 'Our FraudGuard system calculates SHA-256 Merkle tree hashes for every repository commit and tracks commit velocity. If code is dumped in bulk or GPG signatures fail, the submission is immediately flagged. Additionally, TruGen AI video interviews use gaze tracking and keystroke dynamics to detect impersonation in real time.',
-  },
-  {
-    q: 'Is the AI Video Interview compliant with privacy laws and EU AI Act?',
-    a: 'Yes. TruGen operates strictly under EU AI Act transparency standards. Video is analyzed locally for gaze stability, speech pace (WPM), and confidence. Raw video is never stored or shared, candidate data is encrypted end-to-end, and final hiring decisions always require human recruiter approval.',
-  },
-  {
-    q: 'How is the AI Talent Score™ (e.g. 94/100) calculated?',
-    a: 'The score is a 6-axis weighted index: Coding Quality (30%), System Architecture (20%), Problem Solving (20%), Commit Consistency (15%), Technical Leadership (10%), and Cultural Alignment (5%). Each axis includes plain-language explainability bullets so candidates and recruiters understand exactly what drove the score.',
-  },
-  {
-    q: 'What kind of roles does TalentIQ specialise in, and what are the typical salary ranges?',
-    a: 'TalentIQ focuses on high-demand engineering roles in India — Full Stack, ML/AI, Backend, DevOps, and Cloud. Salary packages range from ₹18 LPA to ₹50 LPA (INR annual), with each role having salary verified by at least two market benchmarks before posting.',
-  },
-]
+  const [prompt, setPrompt] = useState('')
+  const [promptLoading, setPromptLoading] = useState(false)
+  const [promptMatches, setPromptMatches] = useState(null)
 
-const METRICS = [
-  { value: '2,400+', label: 'Verified Candidates', icon: Users },
-  { value: '98.4%', label: 'Match Precision', icon: Target },
-  { value: '< 24h', label: 'Time to Offer', icon: Clock },
-  { value: '0%', label: 'Fraud Rate', icon: ShieldCheck },
-]
-
-const COLOR_MAP = {
-  emerald: { bg: 'bg-emerald-50', icon: 'bg-emerald-600', text: 'text-emerald-700', border: 'border-emerald-200' },
-  blue:    { bg: 'bg-blue-50',    icon: 'bg-blue-600',    text: 'text-blue-700',    border: 'border-blue-200' },
-  violet:  { bg: 'bg-violet-50',  icon: 'bg-violet-600',  text: 'text-violet-700',  border: 'border-violet-200' },
-  indigo:  { bg: 'bg-indigo-50',  icon: 'bg-indigo-600',  text: 'text-indigo-700',  border: 'border-indigo-200' },
-}
-
-/* ─── Main Component ────────────────────────────────── */
-export default function LandingPage({ onEnter }) {
-  const [activePipelineStep, setActivePipelineStep] = useState(0)
-  const [openFaq, setOpenFaq] = useState(null)
+  const go = (view, role) => onEnter?.(view, role)
 
   useEffect(() => {
-    const t = setInterval(() => setActivePipelineStep(s => (s + 1) % PIPELINE_STAGES.length), 4500)
-    return () => clearInterval(t)
+    fetch(apiUrl('/api/health')).then(r => r.ok ? r.json() : null).then(d => setApiHealth(d)).catch(() => setApiHealth(null))
+    fetch(apiUrl('/api/recruiter/candidates')).then(r => r.ok ? r.json() : null).then(d => {
+      if (Array.isArray(d?.candidates)) setLiveCandidates(d.candidates)
+    }).catch(() => {})
+    fetch(apiUrl('/api/hackathon/pipeline')).then(r => r.ok ? r.json() : null).then(d => {
+      if (Array.isArray(d?.leaderboard)) setLiveLeaderboard(d.leaderboard)
+    }).catch(() => {})
+    fetch(apiUrl('/api/verification/mcq/python')).then(r => r.ok ? r.json() : null).then(d => {
+      if (d?.count) setMcqCount(d.count)
+    }).catch(() => {})
   }, [])
 
-  const go = (view) => typeof onEnter === 'function' && onEnter(view)
-  const active = PIPELINE_STAGES[activePipelineStep]
-  const colors = COLOR_MAP[active.color]
+  const runPromptSearch = async (queryOverride) => {
+    const q = (queryOverride ?? prompt).trim()
+    if (!q) return
+    if (queryOverride) setPrompt(queryOverride)
+    setPromptLoading(true)
+    try {
+      const r = await fetch(apiUrl('/api/recruiter/candidates'))
+      if (r.ok) {
+        const data = await r.json()
+        const ql = q.toLowerCase()
+        const tokens = ql.split(/\s+/).filter(t => t.length > 2)
+        const hits = (data.candidates || []).filter(c => {
+          const hay = [c.name, c.role, c.location, ...(c.skills || [])].join(' ').toLowerCase()
+          return tokens.some(t => hay.includes(t))
+        })
+        setPromptMatches(hits.length > 0 ? hits : (data.candidates || []).slice(0, 3))
+      }
+    } catch {
+      setPromptMatches(liveCandidates.slice(0, 3))
+    } finally {
+      setPromptLoading(false)
+    }
+  }
+
+  const currentTab = SHOWCASE_TABS.find(t => t.id === activeTab) || SHOWCASE_TABS[0]
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 overflow-x-hidden" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div className="min-h-screen bg-white text-[#0f0f0f] font-sans selection:bg-[#c4dc16]/40">
+      {/* ── FLOATING ROUNDED NAVBAR OVER HERO ── */}
+      <div className="fixed top-4 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
+        <header className="pointer-events-auto mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-[#e6e4df]/80 bg-white/95 backdrop-blur-md px-4 sm:px-5 shadow-lg shadow-black/[0.04]">
+          <div className="flex items-center gap-6">
+            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-2 shrink-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#085c3e] text-[#c4dc16] font-extrabold text-xs">
+                IQ
+              </div>
+              <span className="text-[15px] font-extrabold tracking-tight text-[#0f0f0f]">
+                Talent<span className="text-[#085c3e]">IQ</span>
+              </span>
+            </button>
 
-      {/* ── NAVBAR ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          {/* Logo */}
-          <div onClick={() => go('mercor')} className="flex items-center gap-2.5 cursor-pointer select-none">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-xs shadow-sm">
-              IQ
+            <nav className="hidden lg:flex items-center gap-5 text-[13px] font-semibold text-[#5f5f5f]">
+              <a href="#modules" className="hover:text-[#0f0f0f] transition-colors">Modules</a>
+              <a href="#showcase" className="hover:text-[#0f0f0f] transition-colors">Platform</a>
+              <a href="#copilot" className="hover:text-[#0f0f0f] transition-colors">Copilot</a>
+              <a href="#pillars" className="hover:text-[#0f0f0f] transition-colors">Architecture</a>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#e6e4df] bg-[#f6f4f0] px-2.5 py-1.5 text-[11px] font-bold text-[#5f5f5f] hover:text-[#0f0f0f] hover:border-[#085c3e]/40 transition-colors"
+              title="Open Command Palette (Ctrl/Cmd + K)"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <kbd className="font-mono text-[10px] rounded bg-white border border-[#e6e4df] px-1">⌘K</kbd>
+            </button>
+
+            <button
+              onClick={() => go('recruiter', 'recruiter')}
+              className="rounded-xl bg-[#f6f4f0] hover:bg-[#ece9e2] px-3.5 py-2 text-[12px] font-bold text-[#0f0f0f] transition-colors whitespace-nowrap"
+            >
+              Recruiter Studio
+            </button>
+            <button
+              onClick={() => go('profile', 'applicant')}
+              className="hidden sm:inline-flex rounded-xl bg-[#0f0f0f] hover:bg-[#085c3e] px-3.5 py-2 text-[12px] font-bold text-white transition-colors whitespace-nowrap"
+            >
+              Build Your Profile
+            </button>
+          </div>
+        </header>
+      </div>
+
+      {/* ── FULL-BLEED SKY-TO-FOREST-GREEN HERO ── */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#8ed4ea] via-[#2c8a72] to-[#085c3e] pt-28 pb-28 sm:pb-36 px-6">
+        {/* Soft decorative geometric illustration shapes */}
+        <div className="mx-auto max-w-6xl relative">
+          <div className="pointer-events-none hidden md:flex items-center justify-between gap-4 mb-10 opacity-95">
+            <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-white/60 px-4 py-3 shadow-lg flex items-center gap-3 -rotate-2">
+              <div className="h-8 w-8 rounded-xl bg-[#edf5fd] flex items-center justify-center text-[#2d7ff9]"><Layers className="h-4 w-4" /></div>
+              <div className="text-left">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5f5f5f]">Identity Fusion</div>
+                <div className="text-xs font-extrabold text-[#0f0f0f]">Resume · GitHub · Certs</div>
+              </div>
             </div>
-            <span className="text-[15px] font-black tracking-tight text-slate-900">
-              Talent<span className="text-indigo-600">IQ</span>
-            </span>
-          </div>
-
-          {/* Nav */}
-          <nav className="hidden md:flex items-center gap-8 text-[13px] font-semibold text-slate-600">
-            <a href="#how-it-works" className="hover:text-slate-900 transition-colors">How it Works</a>
-            <a href="#features"     className="hover:text-slate-900 transition-colors">Features</a>
-            <a href="#faqs"         className="hover:text-slate-900 transition-colors">FAQ</a>
-          </nav>
-
-          {/* CTAs */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => go('mercor')}
-              className="hidden sm:block rounded-lg border border-slate-200 bg-white px-4 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
-            >
-              Browse Jobs
-            </button>
-            <button
-              onClick={() => go('mercor')}
-              className="rounded-lg bg-indigo-600 px-5 py-2 text-[13px] font-bold text-white hover:bg-indigo-500 transition-colors shadow-sm"
-            >
-              Get Started →
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ── HERO ────────────────────────────────────────────── */}
-      <section className="relative border-b border-slate-100 bg-white px-6 pt-20 pb-24">
-        {/* Subtle grid background */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:48px_48px] opacity-60 pointer-events-none" />
-
-        <div className="relative mx-auto max-w-4xl text-center space-y-7">
-          {/* Pill badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
-            <span className="text-[12px] font-bold text-indigo-700">India's AI-first Engineering Hiring Platform</span>
-          </div>
-
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight text-slate-900">
-            Hire verified engineers<br />
-            <span className="text-indigo-600">10× faster</span> with AI
-          </h1>
-
-          <p className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-600 font-medium">
-            TalentIQ is India's end-to-end autonomous hiring platform — AI video screening, live code sandboxes, git forensics fraud prevention, and smart skill matching from application to offer in under 24 hours.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-            <button
-              onClick={() => go('profile')}
-              className="rounded-xl bg-indigo-600 px-8 py-4 text-[15px] font-bold text-white hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2"
-            >
-              Build Your Profile <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => go('skills')}
-              className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-7 py-4 text-[15px] font-bold text-indigo-700 hover:bg-indigo-100/70 transition-colors flex items-center gap-2"
-            >
-              Verify Skills
-            </button>
-            <button
-              onClick={() => go('recruiter')}
-              className="rounded-xl border border-slate-200 bg-white px-7 py-4 text-[15px] font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-2"
-            >
-              <Building2 className="h-4 w-4 text-slate-500" /> Recruiter Studio
-            </button>
-          </div>
-
-          {/* Social proof logos — just metric pills */}
-          <div className="pt-8 flex flex-wrap justify-center gap-6 border-t border-slate-100">
-            {METRICS.map(({ value, label, icon: Icon }) => (
-              <div key={label} className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100">
-                  <Icon className="h-4 w-4 text-slate-600" />
-                </div>
-                <div className="text-left">
-                  <div className="text-xl font-black text-slate-900 leading-none">{value}</div>
-                  <div className="text-[11px] font-semibold text-slate-500 leading-none mt-0.5">{label}</div>
+            <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-white/60 px-4 py-3 shadow-lg flex items-center gap-3 rotate-1">
+              <div className="h-8 w-8 rounded-xl bg-[#fbf0e9] flex items-center justify-center text-[#e05a2b]"><CheckCircle2 className="h-4 w-4" /></div>
+              <div className="text-left">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5f5f5f]">Skill Arena</div>
+                <div className="text-xs font-extrabold text-[#0f0f0f]">{mcqCount ? `${mcqCount} Live Python MCQs` : 'MCQs & Python Sandbox'}</div>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/85 backdrop-blur-sm border border-white/60 px-4 py-3 shadow-lg flex items-center gap-3 -rotate-1">
+              <div className="h-8 w-8 rounded-xl bg-[#e3f5ec] flex items-center justify-center text-[#085c3e]"><Shield className="h-4 w-4" /></div>
+              <div className="text-left">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5f5f5f]">Backend Status</div>
+                <div className="text-xs font-extrabold text-[#085c3e] flex items-center gap-1.5">
+                  <span className={`h-2 w-2 rounded-full ${apiHealth?.status === 'healthy' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
+                  {apiHealth?.status === 'healthy' ? 'API Connected Live' : 'Ready (Fallback Mode)'}
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="grid gap-10 lg:grid-cols-12 items-end">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest">
+                <span className="text-[#c4dc16]">Latest Launch:</span>
+                <button
+                  onClick={() => go('skills', 'applicant')}
+                  className="text-white hover:text-[#c4dc16] transition-colors inline-flex items-center gap-1"
+                >
+                  Skill Verification Arena <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+              <h1 className="text-4xl sm:text-6xl font-extrabold tracking-[-0.03em] leading-[1.04] text-white">
+                Hire on proof,<br />not paperwork.
+              </h1>
+            </div>
+
+            <div className="lg:col-span-5 space-y-6 pb-1">
+              <p className="text-[15px] sm:text-base leading-relaxed text-white/90 font-medium">
+                TalentIQ unifies multi-source identity resolution, deterministic skill verification, AI video interviews, and git forensics into one real-time hiring platform.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => go('profile', 'applicant')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-[#f6f4f0] px-5 py-3 text-sm font-bold text-[#0f0f0f] transition-all shadow-lg"
+                >
+                  Build Your Profile <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => go('recruiter', 'recruiter')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#c4dc16] hover:bg-[#b5cb12] px-5 py-3 text-sm font-bold text-[#0f0f0f] transition-all shadow-lg"
+                >
+                  Recruiter Studio <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── OVERLAPPING WARM 12-MODULE CAROUSEL CARD ── */}
+      <section id="modules" className="relative -mt-16 px-4 sm:px-6 z-10">
+        <div className="mx-auto max-w-6xl rounded-3xl border border-[#e6e4df] bg-[#f6f4f0] p-6 sm:p-10 shadow-xl shadow-black/[0.04]">
+          <div className="mx-auto max-w-2xl text-center mb-8">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0f0f0f] tracking-tight">
+              Twelve connected AI modules, one verified talent pipeline.{' '}
+              <span className="text-[#085c3e]">Nothing is computed twice.</span>
+            </h2>
+          </div>
+
+          <div className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory">
+            {MODULES.map(mod => (
+              <button
+                key={mod.num}
+                onClick={() => go(mod.id, mod.role)}
+                className="snap-start shrink-0 w-64 text-left rounded-2xl border border-[#e6e4df] bg-white p-5 hover:border-[#085c3e]/50 hover:-translate-y-0.5 transition-all shadow-xs flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8c8a84]">
+                    {mod.num}
+                  </span>
+                  <h3 className="text-[15px] font-extrabold text-[#0f0f0f] leading-snug">
+                    {mod.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#5f5f5f]">
+                    {mod.desc}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#085c3e]">
+                  Open module <ArrowRight className="h-3 w-3" />
+                </span>
+              </button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ────────────────────────────────────── */}
-      <section id="how-it-works" className="border-b border-slate-100 bg-slate-50 px-6 py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-14 text-center space-y-3">
-            <span className="text-[12px] font-bold uppercase tracking-widest text-indigo-600">4-Stage Vetting Pipeline</span>
-            <h2 className="text-4xl font-black text-slate-900">How TalentIQ works</h2>
-            <p className="text-[15px] text-slate-600 font-medium max-w-xl mx-auto">
-              Every candidate goes through a deterministic, multi-agent pipeline from identity verification to enterprise placement.
-            </p>
+      {/* ── INTERACTIVE 7-TAB SHOWCASE ── */}
+      <section id="showcase" className="px-6 py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl space-y-10">
+          <div className="text-center space-y-3">
+            <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0f0f0f]">
+              Recruiters and candidates<br />build on TalentIQ
+            </h2>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-12 items-start">
-            {/* Left: step tabs */}
-            <div className="lg:col-span-4 flex flex-col gap-3">
-              {PIPELINE_STAGES.map((s, i) => {
-                const Icon = s.icon
-                const isActive = activePipelineStep === i
-                const c = COLOR_MAP[s.color]
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => setActivePipelineStep(i)}
-                    className={`group flex items-center gap-4 rounded-2xl border p-4 text-left transition-all ${
-                      isActive
-                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-lg shadow-indigo-500/20 scale-[1.02]'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:shadow-md shadow-xs'
-                    }`}
-                  >
-                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all ${
-                      isActive ? 'bg-white/15 text-white' : `${c.bg} ${c.text} border ${c.border}`
-                    }`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className={`text-[10px] font-extrabold uppercase tracking-widest mb-0.5 ${
-                        isActive ? 'text-indigo-200' : 'text-slate-400'
-                      }`}>
-                        {s.stage}
+          {/* Horizontal Tab Bar */}
+          <div className="flex flex-wrap justify-center gap-2 border-b border-[#e6e4df] pb-3">
+            {SHOWCASE_TABS.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-[#0f0f0f] text-white shadow-sm'
+                    : 'text-[#5f5f5f] hover:bg-[#f6f4f0] hover:text-[#0f0f0f]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Soft Blue Layered Stage */}
+          <div className="rounded-3xl border border-[#dbeafe] bg-gradient-to-br from-[#edf5fd] via-white to-[#e3f5ec] p-6 sm:p-10 shadow-sm">
+            <div className="grid gap-8 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-5 space-y-4">
+                <span className="inline-flex rounded-full bg-white border border-[#dbeafe] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#2d7ff9]">
+                  {currentTab.tag}
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f0f0f]">
+                  {currentTab.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[#5f5f5f]">
+                  {currentTab.desc}
+                </p>
+                <button
+                  onClick={() => go(currentTab.id, currentTab.role)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f0f0f] hover:bg-[#085c3e] px-5 py-2.5 text-xs font-bold text-white transition-colors"
+                >
+                  Launch {currentTab.label} <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="lg:col-span-7 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-[#e6e4df] bg-white p-5 shadow-md space-y-2">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8c8a84]">Live Pipeline Candidates</div>
+                  <div className="text-3xl font-extrabold text-[#0f0f0f]">{liveCandidates.length || 4}</div>
+                  <div className="space-y-1.5 pt-1">
+                    {(liveCandidates.length ? liveCandidates : [{ id: '1', name: 'Rohan Sharma', match: 96 }, { id: '2', name: 'Ananya Iyer', match: 93 }]).slice(0, 2).map(c => (
+                      <div key={c.id} className="flex items-center justify-between text-xs bg-[#f6f4f0] rounded-lg px-2.5 py-1.5">
+                        <span className="font-bold text-[#0f0f0f]">{c.name}</span>
+                        <span className="font-bold text-[#085c3e]">{c.match}%</span>
                       </div>
-                      <div className="text-[13px] font-bold leading-snug">{s.title}</div>
-                    </div>
-                    {isActive && <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-white/60" />}
-                  </button>
-                )
-              })}
-            </div>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Right: detail panel */}
-            <div className="lg:col-span-8">
-              <div key={activePipelineStep} className="rounded-2xl border border-slate-200 bg-white p-8 shadow-md view-enter">
-                {(() => {
-                  const stage = active
-                  const Icon  = stage.icon
-                  const c     = colors
-                  return (
-                    <div className="space-y-6">
-                      <div className="flex items-center gap-4">
-                        <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${c.icon} text-white shadow-md`}>
-                          <Icon className="h-7 w-7" />
-                        </div>
-                        <div>
-                          <span className={`text-[11px] font-bold uppercase tracking-widest ${c.text}`}>{stage.stage} · {stage.badge}</span>
-                          <h3 className="text-xl font-black text-slate-900 leading-tight">{stage.title}</h3>
-                        </div>
+                <div className="rounded-2xl border border-[#e6e4df] bg-white p-5 shadow-md space-y-2">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8c8a84]">Top Hackathon Teams</div>
+                  <div className="text-3xl font-extrabold text-[#0f0f0f]">{liveLeaderboard.length || 5}</div>
+                  <div className="space-y-1.5 pt-1">
+                    {(liveLeaderboard.length ? liveLeaderboard : [{ rank: 1, team: 'NeuralForge', score: 97.2 }, { rank: 2, team: 'TalentIQ AI', score: 94.8 }]).slice(0, 2).map(t => (
+                      <div key={t.rank} className="flex items-center justify-between text-xs bg-[#f4f7e6] rounded-lg px-2.5 py-1.5">
+                        <span className="font-bold text-[#0f0f0f]">#{t.rank} {t.team}</span>
+                        <span className="font-bold text-[#4d5d09]">{t.score}</span>
                       </div>
-
-                      <p className="text-[14px] leading-relaxed text-slate-600 font-medium">{stage.desc}</p>
-
-                      <div className="flex flex-wrap gap-3">
-                        {stage.metrics.map(m => (
-                          <div key={m.label} className={`rounded-xl border ${c.border} ${c.bg} px-5 py-3 text-center`}>
-                            <div className="text-2xl font-black text-slate-900">{m.value}</div>
-                            <div className={`text-[10px] font-bold uppercase mt-0.5 ${c.text}`}>{m.label}</div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Progress */}
-                      <div>
-                        <div className="flex justify-between text-[11px] font-semibold text-slate-500 mb-2">
-                          <span>Pipeline progress</span>
-                          <span>{activePipelineStep + 1} of {PIPELINE_STAGES.length} stages</span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className="h-full bg-indigo-600 rounded-full transition-all duration-700"
-                            style={{ width: `${((activePipelineStep + 1) / PIPELINE_STAGES.length) * 100}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => go(stage.id === 0 ? 'fraud' : stage.id === 1 ? 'trugen' : stage.id === 2 ? 'codility' : 'recruiter')}
-                        className="flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-[13px] font-bold text-white hover:bg-indigo-500 transition-colors shadow-sm"
-                      >
-                        Try {stage.title} <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )
-                })()}
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── FEATURES GRID ───────────────────────────────────── */}
-      <section id="features" className="border-b border-slate-100 bg-white px-6 py-24">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-14 text-center space-y-3">
-            <span className="text-[12px] font-bold uppercase tracking-widest text-indigo-600">Platform Capabilities</span>
-            <h2 className="text-4xl font-black text-slate-900">Everything you need to hire better</h2>
-            <p className="text-[15px] text-slate-600 font-medium max-w-xl mx-auto">
-              A complete suite of AI tools for recruiters and candidates — built for India's tech ecosystem.
-            </p>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => {
-              const Icon = f.icon
-              return (
-                <div key={f.title} className="group rounded-2xl border border-slate-200 bg-white p-6 hover:border-indigo-300 hover:shadow-lg transition-all cursor-default">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100">
-                      <Icon className="h-5 w-5 text-indigo-600" />
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">{f.badge}</span>
-                  </div>
-                  <h3 className="text-[15px] font-extrabold text-slate-900 mb-2">{f.title}</h3>
-                  <p className="text-[13px] leading-relaxed text-slate-600">{f.desc}</p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── FAQ ─────────────────────────────────────────────── */}
-      <section id="faqs" className="border-b border-slate-100 bg-slate-50 px-6 py-24">
-        <div className="mx-auto max-w-3xl">
-          <div className="mb-12 text-center space-y-3">
-            <span className="text-[12px] font-bold uppercase tracking-widest text-indigo-600">Got questions?</span>
-            <h2 className="text-4xl font-black text-slate-900">Frequently Asked Questions</h2>
-          </div>
-
-          <div className="space-y-3">
-            {FAQS.map((faq, i) => {
-              const isOpen = openFaq === i
-              return (
-                <div key={i} className={`rounded-2xl border bg-white transition-all overflow-hidden ${
-                  isOpen ? 'border-indigo-300 shadow-md' : 'border-slate-200 hover:border-slate-300'
-                }`}>
-                  <button
-                    onClick={() => setOpenFaq(isOpen ? null : i)}
-                    className="w-full px-6 py-5 text-left flex items-center justify-between gap-4"
-                  >
-                    <span className="text-[14px] font-bold text-slate-900">{faq.q}</span>
-                    <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-indigo-600' : ''}`} />
-                  </button>
-                  {isOpen && (
-                    <div className="px-6 pb-5 text-[13px] leading-relaxed text-slate-600 border-t border-slate-100 pt-4">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ── CTA BANNER ──────────────────────────────────────── */}
-      <section className="bg-indigo-600 px-6 py-20 text-white">
-        <div className="mx-auto max-w-3xl text-center space-y-7">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[12px] font-bold">Platform live · Accepting candidates & companies</span>
-          </div>
-          <h2 className="text-4xl sm:text-5xl font-black leading-tight">
-            Ready to build your dream<br />engineering team?
+      {/* ── PROMPT-FIRST COPILOT BOX ── */}
+      <section id="copilot" className="px-6 py-10 sm:py-16">
+        <div className="mx-auto max-w-3xl text-center space-y-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f0f0f]">
+            Who do you want to hire?
           </h2>
-          <p className="text-lg text-indigo-200 font-medium">
-            Join 2,400+ verified engineers and 200+ companies on TalentIQ.
+
+          <div className="rounded-2xl border border-[#e6e4df] bg-white p-4 shadow-xl shadow-black/[0.04] text-left space-y-3">
+            <label htmlFor="landing-copilot-input" className="sr-only">Search candidates in plain language</label>
+            <textarea
+              id="landing-copilot-input"
+              name="copilotPrompt"
+              rows={2}
+              value={prompt}
+              onChange={e => setPrompt(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runPromptSearch() } }}
+              placeholder="Find GenAI engineers skilled in Python, FastAPI, or PyTorch in Bangalore..."
+              className="w-full resize-none bg-transparent text-sm text-[#0f0f0f] placeholder:text-[#8c8a84] outline-none"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {['Python & FastAPI', 'PyTorch GenAI', 'React TypeScript', 'Bangalore'].map(chip => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => runPromptSearch(chip)}
+                    className="rounded-full border border-[#e6e4df] bg-[#f6f4f0] px-3 py-1 text-[11px] font-semibold text-[#5f5f5f] hover:text-[#0f0f0f] hover:border-[#085c3e]"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => runPromptSearch()}
+                disabled={promptLoading}
+                aria-label="Run live candidate search"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0f0f0f] hover:bg-[#085c3e] text-white transition-colors disabled:opacity-50"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {promptMatches && (
+            <div className="grid gap-3 sm:grid-cols-2 text-left pt-2">
+              {promptMatches.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => go('recruiter', 'recruiter')}
+                  className="rounded-2xl border border-[#e6e4df] bg-[#f6f4f0]/70 hover:bg-white hover:border-[#085c3e] p-4 transition-all flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-sm font-extrabold text-[#0f0f0f]">{c.name}</div>
+                    <div className="text-xs text-[#5f5f5f]">{c.role} · {c.location}</div>
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {(c.skills || []).slice(0, 3).map(s => (
+                        <span key={s} className="rounded bg-white border border-[#e6e4df] px-1.5 py-0.5 text-[10px] font-bold text-[#0f0f0f]">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#e3f5ec] px-2.5 py-1 text-xs font-extrabold text-[#085c3e]">
+                    {c.match}%
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── 4 ALTERNATING PASTEL PILLAR BANDS ── */}
+      <section id="pillars" className="px-6 py-12 space-y-6">
+        <div className="mx-auto max-w-6xl space-y-6">
+          {PILLARS.map(pillar => {
+            const Icon = pillar.icon
+            return (
+              <div key={pillar.eyebrow} className={`rounded-3xl border border-black/[0.04] ${pillar.bg} p-8 sm:p-12`}>
+                <div className="grid gap-8 lg:grid-cols-12 items-center">
+                  <div className="lg:col-span-7 space-y-5">
+                    <span className={`inline-flex rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest ${pillar.pillBg}`}>
+                      {pillar.eyebrow}
+                    </span>
+                    <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f0f0f] leading-[1.12]">
+                      {pillar.headingStart}
+                      <span className={pillar.accent}>{pillar.headingHighlight}</span>
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#5f5f5f] max-w-xl">
+                      {pillar.stat}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
+                      <button
+                        onClick={() => go(pillar.ctaView, pillar.ctaRole)}
+                        className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold transition-colors ${pillar.btnBg}`}
+                      >
+                        {pillar.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => go(pillar.ctaView, pillar.ctaRole)}
+                        className="text-xs font-bold text-[#0f0f0f] underline underline-offset-4 hover:opacity-70"
+                      >
+                        {pillar.linkLabel}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5">
+                    <div className="rounded-2xl bg-white/90 border border-white p-6 shadow-sm space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${pillar.pillBg}`}>
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#8c8a84]">Included Capabilities</div>
+                          <div className="text-sm font-extrabold text-[#0f0f0f]">{pillar.eyebrow} Pipeline</div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {pillar.chips.map(chip => (
+                          <div key={chip} className="rounded-xl border border-[#e6e4df] bg-[#f6f4f0]/60 px-3 py-2 text-xs font-bold text-[#0f0f0f]">
+                            {chip}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* ── CENTERED CLOSING CTA ── */}
+      <section className="px-6 py-20 text-center">
+        <div className="mx-auto max-w-xl space-y-5">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0f0f0f]">
+            Turn verified proof into your next great hire
+          </h2>
+          <p className="text-sm text-[#5f5f5f]">
+            Launch the Applicant Portal or Recruiter Studio directly — connected live to FastAPI.
           </p>
-          <div className="flex flex-wrap justify-center gap-4 pt-2">
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
             <button
-              onClick={() => go('mercor')}
-              className="rounded-xl bg-white px-8 py-4 text-[15px] font-bold text-indigo-600 hover:bg-indigo-50 transition-colors shadow-lg flex items-center gap-2"
+              onClick={() => go('profile', 'applicant')}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0f0f0f] hover:bg-[#085c3e] px-6 py-3 text-sm font-bold text-white transition-colors"
             >
-              Browse Open Roles <ArrowRight className="h-4 w-4" />
+              Build Your Profile <ArrowRight className="h-4 w-4" />
             </button>
             <button
-              onClick={() => go('recruiter')}
-              className="rounded-xl border border-white/30 bg-white/10 px-8 py-4 text-[15px] font-bold text-white hover:bg-white/20 transition-colors flex items-center gap-2"
+              onClick={() => go('recruiter', 'recruiter')}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#e6e4df] bg-white hover:bg-[#f6f4f0] px-6 py-3 text-sm font-bold text-[#0f0f0f] transition-colors"
             >
-              Post a Role
+              Recruiter Studio <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       </section>
 
-      {/* ── FOOTER ──────────────────────────────────────────── */}
-      <footer className="border-t border-slate-200 bg-white px-6 py-8">
-        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white font-black text-xs">IQ</div>
-            <span className="text-[13px] font-bold text-slate-900">Talent<span className="text-indigo-600">IQ</span></span>
+      {/* ── WARM NEUTRAL FOOTER ── */}
+      <footer className="border-t border-[#e6e4df] bg-[#f6f4f0] px-6 py-10">
+        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#085c3e] text-[#c4dc16] font-extrabold text-xs">IQ</div>
+            <span className="text-sm font-extrabold text-[#0f0f0f]">TalentIQ</span>
+            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-white border border-[#e6e4df] px-2.5 py-0.5 text-[10px] font-bold text-[#085c3e]">
+              <span className={`h-1.5 w-1.5 rounded-full ${apiHealth?.status === 'healthy' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+              {apiHealth?.status === 'healthy' ? 'API Live' : 'Fallback Ready'}
+            </span>
           </div>
-          <p className="text-[12px] text-slate-500 font-medium">
-            India's AI-first engineering hiring platform · End-to-end hiring in &lt; 24 hours
+          <p className="text-xs text-[#5f5f5f] font-medium">
+            Built for the Hyperlearning Hackathon · © 2026 TalentIQ
           </p>
-          <div className="flex gap-6 text-[12px] font-semibold text-slate-500">
-            <a href="#how-it-works" className="hover:text-slate-700">How it Works</a>
-            <a href="#features" className="hover:text-slate-700">Features</a>
-            <a href="#faqs" className="hover:text-slate-700">FAQ</a>
+          <div className="flex gap-5 text-xs font-semibold text-[#5f5f5f]">
+            <a href="#modules" className="hover:text-[#0f0f0f]">Modules</a>
+            <a href="#showcase" className="hover:text-[#0f0f0f]">Platform</a>
+            <a href="#copilot" className="hover:text-[#0f0f0f]">Copilot</a>
           </div>
         </div>
       </footer>
