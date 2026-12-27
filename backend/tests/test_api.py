@@ -147,7 +147,8 @@ def test_skill_verification_mcq_and_grade():
     assert graded["correct"] == 5
 
 
-def test_skill_execute_and_analyze():
+def test_skill_execute_and_analyze(monkeypatch):
+    monkeypatch.setenv("ALLOW_LOCAL_CODE_EXEC", "true")
     exec_res = client.post(
         "/api/skill/execute",
         json={"language": "python3", "code": "print(2 + 3)"},
@@ -283,3 +284,20 @@ def test_sandbox_safety_and_honest_fallback(monkeypatch):
     assert report["status"] == "pending_evaluation"
     assert report["overall_score"] is None
     assert report["hiring_recommendation"] == "pending"
+
+
+def test_local_profile_and_application_persistence(tmp_path, monkeypatch):
+    from services import local_profile_store as store
+
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "profiles.sqlite3")
+    source = store.add_source("user-a", "linkedin", {"name": "Jane", "skills": ["Python"]})
+    store.save_profile("user-a", {"profile": {"name": {"value": "Jane"}}}, 50)
+    application = store.add_application("user-a", "job-1", {"role": "Engineer"})
+    store.upsert_verification("user-a", {"kind": "mcq", "skill": "python", "score": 80, "passed": True, "recorded_at": "2026-01-01T00:00:00Z"})
+
+    assert store.get_profile("user-a")["id"] == source["profile_id"]
+    assert store.get_sources("user-a")[0]["raw_data"]["skills"] == ["Python"]
+    assert store.get_applications("user-a")[0]["id"] == application["id"]
+    assert store.get_verifications("user-a")[0]["score"] == 80
+    assert store.get_applications("user-b") == []
+    assert store.get_verifications("user-b") == []
