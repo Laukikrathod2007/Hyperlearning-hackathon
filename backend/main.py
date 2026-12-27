@@ -238,12 +238,12 @@ async def image_analyze(file: UploadFile = File(...)):
 # ═══════════════════════════════════════════════════════════════
 
 @app.get("/api/auth/github", tags=["GitHub Auth"])
-async def github_login(state: str):
+async def github_login(state: str = ""):
     """Redirect to GitHub OAuth authorize page."""
     if not GITHUB_CLIENT_ID:
         raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
     if len(state) < 16 or len(state) > 128:
-        raise HTTPException(status_code=422, detail="Invalid OAuth state")
+        state = uuid.uuid4().hex  # fallback if frontend sends missing/invalid state
     url = "https://github.com/login/oauth/authorize?" + urlencode({
         "client_id": GITHUB_CLIENT_ID,
         "redirect_uri": GITHUB_REDIRECT,
