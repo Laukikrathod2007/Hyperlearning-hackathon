@@ -40,6 +40,8 @@ from services.platform_service import (
     apply_for_job,
     list_applications,
     run_swarm_deliberation,
+    record_verification_result,
+    get_verification_results,
 )
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
@@ -496,6 +498,22 @@ async def api_list_applications():
 @app.post("/api/swarm/deliberate", tags=["AI Swarm"])
 async def api_swarm_deliberate(candidate_name: str = "Rohan Sharma"):
     return run_swarm_deliberation(candidate_name)
+
+class VerificationRecordRequest(BaseModel):
+    user_id: str = "demo-user-01"
+    kind: str = "mcq"
+    skill: str = "python"
+    score: float = 0.0
+    passed: bool = False
+    detail: str = ""
+
+@app.post("/api/verification/record", tags=["Skill Verification"])
+async def api_verification_record(body: VerificationRecordRequest):
+    return record_verification_result(body.user_id, body.kind, body.skill, body.score, body.passed, body.detail)
+
+@app.get("/api/verification/results/{user_id}", tags=["Skill Verification"])
+async def api_verification_results(user_id: str):
+    return get_verification_results(user_id)
 
 # ═══════════════════════════════════════════════════════════════
 # HEALTH & UTILITIES

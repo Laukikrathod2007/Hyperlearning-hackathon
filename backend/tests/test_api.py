@@ -221,3 +221,16 @@ def test_jobs_applications_and_swarm():
     swarm_res = client.post("/api/swarm/deliberate")
     assert swarm_res.status_code == 200
     assert swarm_res.json()["consensus_score"] == 94
+
+
+def test_verification_record_and_results():
+    rec = client.post(
+        "/api/verification/record",
+        json={"user_id": "test-bus-user", "kind": "mcq", "skill": "python", "score": 100, "passed": True, "detail": "3/3"},
+    )
+    assert rec.status_code == 200
+    assert len(rec.json()["records"]) == 1
+
+    get_res = client.get("/api/verification/results/test-bus-user")
+    assert get_res.status_code == 200
+    assert get_res.json()["records"][0]["skill"] == "python"

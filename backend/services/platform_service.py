@@ -427,3 +427,27 @@ def run_swarm_deliberation(candidate_name: str = "Rohan Sharma") -> dict[str, An
         ],
     }
 
+
+_VERIFICATION_RESULTS: dict[str, dict[str, Any]] = {}
+
+
+def record_verification_result(user_id: str, kind: str, skill: str, score: float, passed: bool, detail: str = "") -> dict[str, Any]:
+    uid = (user_id or "demo-user-01").strip()
+    bucket = _VERIFICATION_RESULTS.setdefault(uid, {"user_id": uid, "records": []})
+    entry = {
+        "kind": kind,
+        "skill": skill,
+        "score": round(float(score), 1),
+        "passed": bool(passed),
+        "detail": detail,
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+    }
+    bucket["records"] = [r for r in bucket["records"] if not (r["kind"] == kind and r["skill"] == skill)]
+    bucket["records"].insert(0, entry)
+    return bucket
+
+
+def get_verification_results(user_id: str) -> dict[str, Any]:
+    uid = (user_id or "demo-user-01").strip()
+    return _VERIFICATION_RESULTS.get(uid, {"user_id": uid, "records": []})
+
