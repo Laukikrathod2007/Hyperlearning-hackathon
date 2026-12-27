@@ -192,3 +192,32 @@ def test_recruiter_hackathon_pitch_and_fraud():
     fraud_res = client.get("/api/fraud/analyze/octocat")
     assert fraud_res.status_code == 200
     assert "merkle_root" in fraud_res.json()
+
+
+def test_jobs_applications_and_swarm():
+    jobs_res = client.get("/api/jobs")
+    assert jobs_res.status_code == 200
+    assert len(jobs_res.json()["jobs"]) >= 3
+
+    apply_res = client.post(
+        "/api/jobs/apply",
+        json={
+            "job_id": "job-1",
+            "role_title": "Lead GenAI Engineer",
+            "company": "TalentIQ Core Lab",
+            "salary": "₹32 LPA",
+            "location": "Bangalore",
+            "candidate_name": "Test Candidate",
+            "email": "test@example.com",
+        },
+    )
+    assert apply_res.status_code == 200
+    assert apply_res.json()["success"] is True
+
+    apps_res = client.get("/api/applications")
+    assert apps_res.status_code == 200
+    assert any(a.get("candidate_name") == "Test Candidate" for a in apps_res.json()["applications"])
+
+    swarm_res = client.post("/api/swarm/deliberate")
+    assert swarm_res.status_code == 200
+    assert swarm_res.json()["consensus_score"] == 94
