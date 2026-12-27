@@ -52,19 +52,30 @@ export default function PitchAnalyzer({ darkMode }) {
   const [selectedDeck, setSelectedDeck] = useState('FinTech AI Pitch')
   const [uploadedFile, setUploadedFile] = useState(null)
   const [showResults, setShowResults] = useState(true)
+  const [apiReport, setApiReport] = useState(null)
 
   const G = darkMode
 
-  const handleAnalyze = useCallback(async (deckName, fileSize = 0) => {
+  const handleAnalyze = useCallback(async (deckName, fileSize = 0, fileObj = null) => {
     setAnalyzing(true)
     setSelectedDeck(deckName)
     setShowResults(false)
     try {
-      await fetch(apiUrl('/api/pitch/analyze'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deck_name: deckName, file_size: fileSize }),
-      })
+      let r
+      if (fileObj) {
+        const fd = new FormData()
+        fd.append('file', fileObj)
+        r = await fetch(apiUrl('/api/pitch/analyze-file'), { method: 'POST', body: fd })
+      } else {
+        r = await fetch(apiUrl('/api/pitch/analyze'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deck_name: deckName, file_size: fileSize }),
+        })
+      }
+      if (r.ok) {
+        setApiReport(await r.json())
+      }
     } catch {
       // fallback to client summary
     } finally {
@@ -79,7 +90,7 @@ export default function PitchAnalyzer({ darkMode }) {
     const file = e.dataTransfer.files[0]
     if (file) {
       setUploadedFile(file.name)
-      handleAnalyze(file.name, file.size)
+      handleAnalyze(file.name, file.size, file)
     }
   }, [handleAnalyze])
 
@@ -87,7 +98,7 @@ export default function PitchAnalyzer({ darkMode }) {
     const file = e.target.files[0]
     if (file) {
       setUploadedFile(file.name)
-      handleAnalyze(file.name, file.size)
+      handleAnalyze(file.name, file.size, file)
     }
   }
 

@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { apiUrl } from '../lib/api'
 import {
   Search, ArrowRight, CheckCircle2, X, Briefcase, FileText,
@@ -102,9 +102,33 @@ const ROLES = [
 ]
 
 export default function MercorExploreView({ darkMode, onEnter }) {
+  const [roles, setRoles]       = useState(ROLES)
   const [category, setCategory] = useState('All')
   const [query, setQuery]       = useState('')
   const [active, setActive]     = useState(ROLES[0])
+
+  useEffect(() => {
+    fetch(apiUrl('/api/jobs'))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
+          const mapped = data.jobs.map((j, i) => ({
+            ...ROLES[i % ROLES.length],
+            id: j.id,
+            title: j.title,
+            company: j.company,
+            salary: j.salary,
+            location: j.location,
+            mode: j.mode,
+            category: j.category || 'Software',
+            tags: j.skills || [],
+          }))
+          setRoles(mapped)
+          setActive(mapped[0])
+        }
+      })
+      .catch(() => {})
+  }, [])
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [applied, setApplied]   = useState({})
@@ -119,11 +143,11 @@ export default function MercorExploreView({ darkMode, onEnter }) {
   const fileRef = useRef(null)
 
   const filtered = useMemo(() =>
-    ROLES.filter(r => {
+    roles.filter(r => {
       const matchCat = category === 'All' || r.category === category
       const matchQ   = !query || [r.title, r.company, r.desc].some(f => f.toLowerCase().includes(query.toLowerCase()))
       return matchCat && matchQ
-    }), [category, query])
+    }), [roles, category, query])
 
   const openApply = (role) => {
     setActive(role)
