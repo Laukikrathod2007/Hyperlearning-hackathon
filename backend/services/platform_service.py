@@ -317,3 +317,113 @@ def analyze_pitch_deck(deck_name: str, file_size: int = 0) -> dict[str, Any]:
         ],
         "file_size_bytes": file_size,
     }
+
+
+_JOBS: list[dict[str, Any]] = [
+    {
+        "id": "job-1",
+        "title": "Lead GenAI & LLM Systems Engineer",
+        "company": "TalentIQ Core Lab",
+        "location": "Bangalore",
+        "mode": "Hybrid",
+        "salary": "₹32 – ₹45 LPA",
+        "category": "ML, Data & AI",
+        "skills": ["PyTorch", "FastAPI", "vLLM", "RAG", "CUDA"],
+        "match": 96,
+    },
+    {
+        "id": "job-2",
+        "title": "Senior Full Stack Engineer (React + FastAPI)",
+        "company": "FinTech AI Systems India",
+        "location": "Mumbai",
+        "mode": "Remote",
+        "salary": "₹24 – ₹34 LPA",
+        "category": "Full Stack",
+        "skills": ["React", "TypeScript", "Python", "PostgreSQL"],
+        "match": 93,
+    },
+    {
+        "id": "job-3",
+        "title": "Backend Engineer (Python / Kafka / Distributed)",
+        "company": "CloudScale Infrastructure",
+        "location": "Pune",
+        "mode": "Hybrid",
+        "salary": "₹20 – ₹30 LPA",
+        "category": "Backend",
+        "skills": ["Python", "FastAPI", "Kafka", "Docker", "Redis"],
+        "match": 91,
+    },
+]
+
+_APPLICATIONS: list[dict[str, Any]] = [
+    {
+        "id": "APP-2026-8941",
+        "role": "Lead GenAI & LLM Systems Engineer",
+        "company": "TalentIQ Core Lab",
+        "location": "Bangalore, India · Hybrid",
+        "salary": "₹32 LPA",
+        "appliedDate": "July 24, 2026",
+        "status": "Interview Scheduled",
+        "statusColor": "indigo",
+        "hash": "a7f3b2c8d9e1f4a6b5c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8",
+        "stages": [
+            {"name": "Application Submitted", "status": "done", "date": "Jul 24 · 10:30 AM", "detail": "Resume & profile verified"},
+            {"name": "FraudGuard Identity Screen", "status": "done", "date": "Jul 24 · 10:32 AM", "detail": "98% Authentic — 0% code dump risk"},
+            {"name": "TruGen AI Video Interview", "status": "done", "date": "Jul 24 · 11:15 AM", "detail": "Score 94/100 · Gaze 98.4% stable"},
+            {"name": "Judge0 Coding Assessment", "status": "done", "date": "Jul 24 · 2:45 PM", "detail": "4/4 tests passed · O(N log N)"},
+            {"name": "Manager Technical Interview", "status": "current", "date": "Scheduled: Jul 26", "detail": "AI Swarm consensus 94/100"},
+            {"name": "Offer Letter Generation", "status": "pending", "date": "Pending stage 5", "detail": "Estimated ₹32 LPA package"},
+        ],
+    },
+]
+
+
+def list_jobs() -> list[dict[str, Any]]:
+    return list(_JOBS)
+
+
+def apply_for_job(job_id: str, role_title: str, company: str, salary: str, location: str, candidate_name: str, email: str) -> dict[str, Any]:
+    app_id = f"APP-2026-{1000 + len(_APPLICATIONS) + 1}"
+    digest = hashlib.sha256(f"{app_id}:{email}:{role_title}".encode("utf-8")).hexdigest()
+    record = {
+        "id": app_id,
+        "job_id": job_id,
+        "role": role_title,
+        "company": company,
+        "location": f"{location}, India",
+        "salary": salary,
+        "appliedDate": datetime.now(timezone.utc).strftime("%b %d, %Y"),
+        "status": "Application Submitted",
+        "statusColor": "indigo",
+        "candidate_name": candidate_name,
+        "hash": digest,
+        "stages": [
+            {"name": "Application Submitted", "status": "done", "date": "Just now", "detail": f"Submitted by {candidate_name}"},
+            {"name": "FraudGuard Identity Screen", "status": "current", "date": "Queued", "detail": "Verifying commit & identity hash"},
+            {"name": "TruGen AI Video Interview", "status": "pending", "date": "Pending", "detail": "Awaiting identity screen"},
+            {"name": "Code Assessment", "status": "pending", "date": "Pending", "detail": "Awaiting interview"},
+            {"name": "Manager Technical Interview", "status": "pending", "date": "Pending", "detail": "Awaiting assessment"},
+            {"name": "Offer Letter Generation", "status": "pending", "date": "Pending", "detail": f"Target {salary}"},
+        ],
+    }
+    _APPLICATIONS.insert(0, record)
+    return record
+
+
+def list_applications() -> list[dict[str, Any]]:
+    return list(_APPLICATIONS)
+
+
+def run_swarm_deliberation(candidate_name: str = "Rohan Sharma") -> dict[str, Any]:
+    return {
+        "candidate_name": candidate_name,
+        "consensus_score": 94,
+        "recommendation": "STRONG HIRE",
+        "agents": [
+            {"id": "fraud", "name": "Fraud Guard Agent", "score": 97, "verdict": "SHA-256 Merkle Hash Validated (97.4% Hygiene)"},
+            {"id": "code", "name": "Code Inspector Agent", "score": 93, "verdict": "Organic GitHub velocity & 92% PR approval"},
+            {"id": "trugen", "name": "TruGen Interview Agent", "score": 94, "verdict": "Technical Q&A depth 94/100"},
+            {"id": "ppt", "name": "PPT Evaluator Agent", "score": 91, "verdict": "Architecture clarity 91/100, low plagiarism risk"},
+        ],
+    }
+

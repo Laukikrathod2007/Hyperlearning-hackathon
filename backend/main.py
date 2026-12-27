@@ -36,6 +36,10 @@ from services.platform_service import (
     update_candidate_stage,
     get_hackathon_pipeline,
     analyze_pitch_deck,
+    list_jobs,
+    apply_for_job,
+    list_applications,
+    run_swarm_deliberation,
 )
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
@@ -466,6 +470,32 @@ async def api_hackathon_pipeline():
 @app.post("/api/pitch/analyze", tags=["Pitch Analyzer"])
 async def api_pitch_analyze(body: PitchAnalyzeRequest):
     return analyze_pitch_deck(body.deck_name, body.file_size)
+
+class JobApplyRequest(BaseModel):
+    job_id: str = "job-1"
+    role_title: str = "Software Engineer"
+    company: str = "TalentIQ"
+    salary: str = "₹28 LPA"
+    location: str = "Bangalore"
+    candidate_name: str = "Candidate"
+    email: str = "candidate@example.com"
+
+@app.get("/api/jobs", tags=["Jobs & Applications"])
+async def api_list_jobs():
+    return {"jobs": list_jobs()}
+
+@app.post("/api/jobs/apply", tags=["Jobs & Applications"])
+async def api_apply_job(body: JobApplyRequest):
+    record = apply_for_job(body.job_id, body.role_title, body.company, body.salary, body.location, body.candidate_name, body.email)
+    return {"success": True, "application": record}
+
+@app.get("/api/applications", tags=["Jobs & Applications"])
+async def api_list_applications():
+    return {"applications": list_applications()}
+
+@app.post("/api/swarm/deliberate", tags=["AI Swarm"])
+async def api_swarm_deliberate(candidate_name: str = "Rohan Sharma"):
+    return run_swarm_deliberation(candidate_name)
 
 # ═══════════════════════════════════════════════════════════════
 # HEALTH & UTILITIES
