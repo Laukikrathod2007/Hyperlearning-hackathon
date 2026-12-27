@@ -234,3 +234,18 @@ def test_verification_record_and_results():
     get_res = client.get("/api/verification/results/test-bus-user")
     assert get_res.status_code == 200
     assert get_res.json()["records"][0]["skill"] == "python"
+
+
+def test_pitch_analyze_file_and_dynamic_swarm():
+    pitch_res = client.post(
+        "/api/pitch/analyze-file",
+        files={"file": ("demo-deck.txt", b"Problem friction in hiring. Architecture uses FastAPI and database pipeline. Market TAM growth revenue. Security moat benchmark.", "text/plain")},
+    )
+    assert pitch_res.status_code == 200
+    data = pitch_res.json()
+    assert data["parsed_from_file"] is True
+    assert data["overall_score"] >= 75
+
+    swarm_res = client.post("/api/swarm/deliberate?candidate_name=Test&user_id=test-bus-user")
+    assert swarm_res.status_code == 200
+    assert swarm_res.json()["records_used"] >= 1

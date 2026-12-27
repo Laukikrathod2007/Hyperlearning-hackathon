@@ -473,6 +473,25 @@ async def api_hackathon_pipeline():
 async def api_pitch_analyze(body: PitchAnalyzeRequest):
     return analyze_pitch_deck(body.deck_name, body.file_size)
 
+@app.post("/api/pitch/analyze-file", tags=["Pitch Analyzer"])
+async def api_pitch_analyze_file(file: UploadFile = File(...)):
+    content = await file.read()
+    extracted = ""
+    if (file.filename or "").lower().endswith(".pdf"):
+        try:
+            import io
+            import pdfplumber
+            with pdfplumber.open(io.BytesIO(content)) as pdf:
+                extracted = "\n".join((page.extract_text() or "") for page in pdf.pages)
+        except Exception:
+            extracted = ""
+    if not extracted:
+        try:
+            extracted = content.decode("utf-8", errors="ignore")
+        except Exception:
+            extracted = ""
+    return analyze_pitch_deck(file.filename or "Pitch Deck", len(content), extracted)
+
 class JobApplyRequest(BaseModel):
     job_id: str = "job-1"
     role_title: str = "Software Engineer"
@@ -496,8 +515,8 @@ async def api_list_applications():
     return {"applications": list_applications()}
 
 @app.post("/api/swarm/deliberate", tags=["AI Swarm"])
-async def api_swarm_deliberate(candidate_name: str = "Rohan Sharma"):
-    return run_swarm_deliberation(candidate_name)
+async def api_swarm_deliberate(candidate_name: str = "Rohan Sharma", user_id: str = "demo-user-01"):
+    return run_swarm_deliberation(candidate_name, user_id)
 
 class VerificationRecordRequest(BaseModel):
     user_id: str = "demo-user-01"
