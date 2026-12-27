@@ -16,7 +16,7 @@ GROQ_KEYS = [
 ]
 GROQ_KEYS = [k for k in GROQ_KEYS if k]
 
-MODEL = "llama-3.3-70b-versatile"
+MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 
 def _get_client(key_index: int = 0) -> Groq:
     """Get Groq client for a specific key index."""

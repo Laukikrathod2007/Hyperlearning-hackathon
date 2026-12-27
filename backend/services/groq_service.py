@@ -13,6 +13,8 @@ GROQ_KEYS = [
 ]
 GROQ_KEYS = [k for k in GROQ_KEYS if k]
 
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+
 FUSION_SYS_PROMPT = """You are the TalentIQ Identity Resolution Engine.
 Your branded capability is fusing multi-source heterogeneous candidate data (Resume text, LinkedIn PDF export, GitHub API JSON, Certificates, Hackathons, Community profiles, or Chat Q&A) into ONE Master Talent Identity.
 
@@ -61,7 +63,7 @@ def _try_groq_fusion(sources_payload: str, api_key: str) -> dict:
     from groq import Groq
     client = Groq(api_key=api_key)
     r = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=GROQ_MODEL,
         messages=[
             {"role": "system", "content": FUSION_SYS_PROMPT},
             {"role": "user", "content": f"Perform Identity Resolution on candidate sources:\n{sources_payload}"}
