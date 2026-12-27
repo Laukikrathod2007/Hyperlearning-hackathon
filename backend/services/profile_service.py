@@ -19,13 +19,7 @@ load_dotenv()
 
 from services.resume_pipeline import process_resume, analyze_image
 from services.groq_service import fuse_profile
-from services.supabase_service import (
-    supabase,
-    create_or_update_profile,
-    save_source,
-    get_profile,
-    get_sources,
-)
+from services import local_profile_store
 
 # Generate a deterministic user_id when no auth is configured
 def _ensure_user() -> str:
@@ -118,52 +112,10 @@ def ingest_document(file_path: str, filename: str, user_id: str = None, source_t
     # Enrich with display metadata
     enriched = _enrich_parsed_for_display(parsed, stype, filename)
 
-    # Try saving to Supabase
-    source_id = None
-    profile_id = None
-    try:
-        # Get or create profile
-        profile = get_profile(uid)
-        if not profile or not profile.get("id"):
-            # Supabase might not have auth.users — use our own user_id
-            # Try direct insert without auth.users FK
-            try:
-                profile_result = supabase.table("profiles").upsert({
-                    "user_id": uid,
-                    "profile_data": {},
-                    "completeness_pct": 0,
-                    "sources_connected": 0,
-                    "updated_at": "now()"
-                }, on_conflict="user_id").execute()
-                profile = profile_result.data[0] if profile_result.data else None
-            except Exception:
-                profile = {"id": str(uuid.uuid4())}
-        else:
-            profile = profile
-
-        pid = profile.get("id", str(uuid.uuid4()))
-        profile_id = pid
-
-        # Extract skills as list
-        skills_list = enriched.get("skills") or []
-        if isinstance(skills_list, list):
-            skill_names = [s if isinstance(s, str) else s.get("name", str(s)) for s in skills_list]
-        else:
-            skill_names = []
-
-        saved = save_source(
-            profile_id=pid,
-            source_type=stype,
-            raw_data=enriched,
-            skills=skill_names[:30],  # Cap at 30
-        )
-        source_id = saved.get("id") if saved else None
-        enriched["_saved"] = True
-        enriched["_source_id"] = source_id
-        enriched["_profile_id"] = profile_id
-    except Exception as e:
-        print(f"[Profile] DB save skipped: {e}")
-        enriched["_saved"] = False
+    saved = local_profile_store.add_source(uid, stype, enriched)
+    source_id = saved["id"]
+    profile_id = saved["profile_id"]
+    enriched["_saved"] = True
 
     return {
         "success": True,
@@ -180,25 +132,14 @@ def resolve_and_save(user_id: str = None) -> dict:
     """
     uid = user_id or _ensure_user()
 
-    # Collect all sources from DB
-    sources_from_db = []
-    profile_id = None
-    try:
-        profile = get_profile(uid)
-        if profile and profile.get("id"):
-            profile_id = profile["id"]
-            db_sources = get_sources(profile_id)
-            for src in db_sources:
-                sources_from_db.append({
-                    "type": src.get("source_type", "unknown"),
-                    "name": src.get("raw_data", {}).get("_display", {}).get("file_name", ""),
-                    "status": "ready",
-                    "data": src.get("raw_data", {}),
-                })
-            # Update sources_connected
-            supabase.table("profiles").update({"sources_connected": len(sources_from_db)}).eq("id", profile_id).execute()
-    except Exception as e:
-        print(f"[Profile] DB load failed: {e}")
+    profile = local_profile_store.get_profile(uid)
+    profile_id = profile["id"] if profile else None
+    sources_from_db = [{
+        "type": src["source_type"],
+        "name": src["raw_data"].get("_display", {}).get("file_name", ""),
+        "status": "ready",
+        "data": src["raw_data"],
+    } for src in local_profile_store.get_sources(uid)]
 
     if not sources_from_db:
         return {
@@ -210,12 +151,8 @@ def resolve_and_save(user_id: str = None) -> dict:
     result = fuse_profile(sources_from_db)
 
     # Save master profile
-    profile_data = result.get("profile", {})
     completeness = result.get("profile_completeness", 0)
-    try:
-        create_or_update_profile(uid, profile_data, completeness, len(sources_from_db))
-    except Exception as e:
-        print(f"[Profile] Master save failed: {e}")
+    local_profile_store.save_profile(uid, result, completeness)
 
     return {
         "success": True,
@@ -232,11 +169,7 @@ def load_full_profile(user_id: str = None) -> dict:
     """
     uid = user_id or _ensure_user()
 
-    try:
-        db_profile = get_profile(uid)
-    except Exception as e:
-        print(f"[Profile] Load failed: {e}")
-        return {"success": False, "error": str(e), "has_db": False}
+    db_profile = local_profile_store.get_profile(uid)
 
     if not db_profile:
         return {
@@ -248,7 +181,7 @@ def load_full_profile(user_id: str = None) -> dict:
     profile_id = db_profile.get("id")
     sources = []
     try:
-        raw_sources = get_sources(profile_id)
+        raw_sources = local_profile_store.get_sources(uid)
         for src in raw_sources:
             rd = src.get("raw_data", {})
             sources.append({
@@ -265,9 +198,10 @@ def load_full_profile(user_id: str = None) -> dict:
         "success": True,
         "has_db": True,
         "profile_id": profile_id,
-        "master_profile": db_profile.get("profile_data", {}),
-        "completeness": db_profile.get("completeness_pct", 0),
-        "sources_connected": db_profile.get("sources_connected", len(sources)),
+        "master_profile": json.loads(db_profile.get("profile_data", "{}")),
+        "fused_profile": json.loads(db_profile.get("profile_data", "{}")),
+        "completeness": db_profile.get("completeness", 0),
+        "sources_connected": len(sources),
         "updated_at": str(db_profile.get("updated_at", "")),
         "sources": sources,
     }

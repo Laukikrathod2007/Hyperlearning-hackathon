@@ -43,6 +43,7 @@ def save_master_profile(profile_id: str | None, fused_profile: dict, user_id: st
 
     record = {
         "id": pid,
+        "user_id": user_id,
         "profile_data": fused_profile,
         "authenticity_score": authenticity_score,
         "completeness_pct": completeness,

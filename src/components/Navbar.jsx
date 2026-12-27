@@ -1,95 +1,198 @@
-import { Globe, Bell } from 'lucide-react'
+import { useFlight } from './Stage'
+import { Pause, Play } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  ArrowLeftRight,
+  Search,
+  Menu,
+  X,
+  Layers,
+  Route,
+  Briefcase,
+  Clock,
+  Video,
+  Users,
+  Presentation,
+  ScanLine,
+  Trophy,
+  Orbit,
+  Code2,
+  Globe,
+} from 'lucide-react'
 
-// ═══════════════════════════════════════════════════════════════
-// NAVBAR PAGE META — Add your module's title/subtext here.
-// Format: { id: { title: "...", sub: "..." } }
-// ═══════════════════════════════════════════════════════════════
-
-const VIEW_META = {
-  // —— Applicant ——
-  profile:   { title: 'AI Profile Builder',              sub: 'Identity Resolution · Multi-source fusion' },
-  home:      { title: 'Applicant Portal',                 sub: 'Your career dashboard' },
-  mercor:    { title: 'Explore Opportunities',            sub: 'Vetted tech roles · INR packages' },
-  tracker:   { title: 'Application Tracker',              sub: 'Track applications in real-time' },
-
-  // —— Recruiter ——
-  recruiter: { title: 'Recruiter Studio',                 sub: 'AI-powered candidate matching & hiring pipeline' },
-  trugen:    { title: 'TruGen AI Video Interview',        sub: 'Automated interviewer + evaluator agent' },
-  pitch:     { title: 'AI PPT Analyzer',                  sub: 'Multimodal pitch deck intelligence' },
-  fraud:     { title: 'FraudGuard',                       sub: 'Git-forensics · SHA-256 · GPG verification' },
-  hackathon: { title: 'Hackathon Pipeline',               sub: 'Leaderboard · Team analytics · Offer generator' },
-  swarm:     { title: 'Multi-Agent AI Swarm',             sub: 'Autonomous AI deliberation console' },
-
-  // —— Utility ——
-  turing:    { title: 'Developer Job Cloud',              sub: 'Remote engineering opportunities' },
-  codility:  { title: 'Code Sandbox IDE',                 sub: 'Judge0 · Live code assessment' },
+export const destinations = {
+  applicant: [
+    ['profile', 'Profile', Layers],
+    ['career', 'Career', Route],
+    ['mercor', 'Jobs', Briefcase],
+    ['tracker', 'Applications', Clock],
+    ['trugen', 'Interview', Video],
+    ['skills', 'Skills', Code2],
+    ['codility', 'Code lab', Code2],
+    ['turing', 'Job cloud', Globe],
+  ],
+  recruiter: [
+    ['recruiter', 'Candidates', Users],
+    ['trugen', 'Interview', Video],
+    ['pitch', 'Pitch review', Presentation],
+    ['fraud', 'Integrity', ScanLine],
+    ['hackathon', 'Hackathon', Trophy],
+    ['swarm', 'Agent replay', Orbit],
+  ],
 }
 
-export default function Navbar({ activeView, setActiveView, roleMode, darkMode }) {
-  const meta = VIEW_META[activeView] || VIEW_META.profile
-  const isApplicant = roleMode === 'applicant'
-
+import { apiUrl } from '../lib/api'
+export default function Navbar({
+  active: activeProp,
+  mode: modeProp,
+  enter: enterProp,
+  activeView,
+  roleMode,
+  setActiveView,
+}) {
+  const active = activeProp || activeView
+  const mode = modeProp || roleMode
+  const enter = enterProp || setActiveView
+  const [health, healthCheck] = useState('Checking API…')
+  useEffect(() => {
+    fetch(apiUrl('/api/health'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => healthCheck(data?.status === 'healthy' ? 'API Live' : 'API offline'))
+      .catch(() => healthCheck('API offline'))
+  }, [])
+  const [filter, setFilter] = useState('')
+  const dialog = useRef(null)
+  const { toggle, paused, preview } = useFlight() || { preview: () => {} }
+  const list = destinations[mode]
+  const here = Math.max(
+    0,
+    list.findIndex(([id]) => id === active),
+  )
+  const hiring = mode === 'recruiter'
+  const other = hiring ? 'Candidate' : 'Recruiter'
+  function go(view) {
+    if (dialog.current.open) dialog.current.close()
+    enter(view)
+  }
+  function open() {
+    setFilter('')
+    dialog.current.showModal()
+    preview(active)
+  }
+  useEffect(() => {
+    const key = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (dialog.current.open) dialog.current.close()
+        else open()
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+  const matches = list.filter(([, label]) => label.toLowerCase().includes(filter.trim().toLowerCase()))
   return (
-    <header className={`sticky top-0 z-30 flex h-14 items-center justify-between border-b px-6 transition-all ${
-      darkMode
-        ? 'border-white/[0.07] bg-[#060b12]/90 text-white backdrop-blur-xl'
-        : 'border-slate-200 bg-white/95 text-slate-900 backdrop-blur-xl shadow-sm'
-    }`}>
-      {/* Left: breadcrumb */}
-      <div className="flex items-center gap-3 min-w-0">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className={`text-sm font-extrabold leading-none truncate ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-              {meta.title}
-            </h1>
-            <span className={`hidden sm:inline rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              isApplicant
-                ? darkMode ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25' : 'bg-indigo-50 text-indigo-600 border border-indigo-200'
-                : darkMode ? 'bg-purple-500/15 text-purple-400 border border-purple-500/25' : 'bg-purple-50 text-purple-600 border border-purple-200'
-            }`}>
-              {isApplicant ? 'Applicant' : 'Recruiter'}
-            </span>
-          </div>
-          <p className={`text-[11px] mt-0.5 leading-none ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-            {meta.sub}
-          </p>
-        </div>
-      </div>
-
-      {/* Right: actions */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        <button onClick={() => setActiveView('landing')}
-          className={`hidden sm:flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all ${
-            darkMode ? 'text-slate-400 hover:text-white hover:bg-white/5' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-          }`}>
-          <Globe className="h-3 w-3" /> Home
+    <header className="compass">
+      <button className="insignia" title="Home" onClick={() => go('landing')}>
+        <img src="/favicon.svg" width="32" alt="" />
+        <span>TalentIQ</span>
+        <span className="sr-only">Home</span>
+      </button>
+      <nav aria-label="Workspace">
+        <button
+          onClick={() => go(list[(here + list.length - 1) % list.length][0])}
+          aria-label="Previous page"
+        >
+          <ArrowRight size={16} style={{ transform: 'rotate(180deg)' }} />
         </button>
-
-        <button className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-all ${
-          darkMode ? 'text-slate-400 hover:bg-white/5' : 'text-slate-500 hover:bg-slate-100'
-        }`}>
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500" />
+        <button onClick={open}>
+          <span className="page-name">
+            {active === 'career'
+              ? 'AI Career Guidance'
+              : active === 'skills'
+                ? 'Skill Verification'
+                : list[here][1]}
+          </span>{' '}
+          <span>
+            0{here + 1} / 0{list.length}
+          </span>
         </button>
+        <button onClick={() => go(list[(here + 1) % list.length][0])} aria-label="Next page">
+          <ArrowRight size={16} />
+        </button>
+      </nav>
+      <div>
+        <button aria-label={paused ? 'Play animation' : 'Pause animation'} onClick={toggle}>
+          {paused ? <Play size={16} /> : <Pause size={15} />}
+        </button>
+        <button className="index-link" onClick={open} title="Ctrl or ⌘ K">
+          Menu <Menu size={18} />
+        </button>
+      </div>
+      <span className="sr-only">{hiring ? 'Recruiter' : 'Applicant'}</span>
 
-        <div className={`h-6 w-px ${darkMode ? 'bg-white/10' : 'bg-slate-200'}`} />
-
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveView(isApplicant ? 'profile' : 'recruiter')}>
-          <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-black text-white shadow-sm ${
-            isApplicant ? 'bg-indigo-600' : 'bg-purple-600'
-          }`}>
-            IQ
+      <span className="sr-only">{health}</span>
+      <dialog ref={dialog} className="atlas" onClose={() => preview(null)} aria-label="Workspace navigation">
+        <div className="atlas-bar">
+          <span>{hiring ? 'Recruiter' : 'Candidate'} workspace</span>
+          <button onClick={() => dialog.current.close()}>
+            Close <X size={17} />
+          </button>
+        </div>
+        <div className="atlas-body">
+          <div className="atlas-tools">
+            <div className="preview-space" aria-hidden="true" />
+            <label>
+              <Search size={17} />
+              <input
+                type="search"
+                autoFocus
+                value={filter}
+                placeholder="Find a page"
+                onChange={(e) => {
+                  const query = e.target.value
+                  setFilter(query)
+                  preview(
+                    list.find(([, name]) => name.toLowerCase().includes(query.toLowerCase().trim()))?.[0] ||
+                      active,
+                  )
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && matches.length) go(matches[0][0])
+                }}
+              />
+            </label>
+            <button
+              onPointerEnter={() => preview('mercor')}
+              onFocus={() => preview('mercor')}
+              onClick={() => go('match')}
+            >
+              Skill matcher <ArrowRight size={17} />
+            </button>
+            <button onClick={() => go(hiring ? 'profile' : 'recruiter')}>
+              <ArrowLeftRight size={17} />
+              Switch to {other.toLowerCase()}
+            </button>
           </div>
-          <div className="hidden lg:block">
-            <p className={`text-[12px] font-extrabold leading-none ${darkMode ? 'text-white' : 'text-slate-900'}`}>
-              TalentIQ
-            </p>
-            <p className={`text-[10px] mt-0.5 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-              {isApplicant ? 'Candidate Portal' : 'Recruiter Studio'}
-            </p>
+          <div className="atlas-pages">
+            {matches.map(([id, title], i) => (
+              <button
+                key={id}
+                onPointerEnter={() => preview(id)}
+                onFocus={() => preview(id)}
+                style={{ '--delay': i * 35 + 'ms' }}
+                aria-current={active === id ? 'page' : undefined}
+                onClick={() => go(id)}
+              >
+                <span>0{list.findIndex((d) => d[0] === id) + 1}</span>
+                {title}
+              </button>
+            ))}
+            {!matches.length && <p>No matching pages</p>}
           </div>
         </div>
-      </div>
+      </dialog>
     </header>
   )
 }

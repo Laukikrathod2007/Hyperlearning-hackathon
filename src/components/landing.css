@@ -1,0 +1,31 @@
+.iq {
+  letter-spacing: -0.02em;
+}
+.iq :is(button, a) {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.iq :is(button, a):hover {
+  color: var(--gold);
+}
+
+.iq p {
+  line-height: 1.6;
+}
+.iq h2 {
+  line-height: 1.1;
+  margin: 14px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

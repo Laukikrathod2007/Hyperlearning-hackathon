@@ -16,7 +16,7 @@ GROQ_KEYS = [
 ]
 GROQ_KEYS = [k for k in GROQ_KEYS if k]
 
-MODEL = "llama-3.3-70b-versatile"
+MODEL = os.getenv("GROQ_MODEL", "").strip() or "llama-3.1-8b-instant"
 
 def _get_client(key_index: int = 0) -> Groq:
     """Get Groq client for a specific key index."""
@@ -189,22 +189,21 @@ Score strictly from transcript quality + signal numbers."""
         return report
     except Exception as e:
         print(f"[TruGen] All Groq keys failed for evaluation: {e}")
-        wpm = behavioral_signals.get("speech_pace_wpm", 130)
-        gaze = behavioral_signals.get("gaze_pct", 75)
         return {
-            "confidence_score": min(95, 60 + gaze // 5),
-            "technical_rating": 72,
-            "communication_rating": min(90, 55 + wpm // 5),
-            "overall_score": 74,
-            "hiring_recommendation": "Maybe",
-            "strengths": ["Completed full interview", "Provided structured answers"],
-            "gaps": ["Limited depth on system design", "Could improve answer specificity"],
-            "technical_summary": "Demonstrated baseline technical knowledge from transcript.",
-            "behavioral_summary": "Showed collaboration awareness in behavioral responses.",
-            "communication_summary": f"Speaking pace ~{wpm} WPM; gaze proxy ~{gaze}%.",
-            "rubric_breakdown": {"problem_solving": 70, "system_design": 68, "collaboration": 75, "clarity": 72},
+            "status": "pending_evaluation",
+            "confidence_score": None,
+            "technical_rating": None,
+            "communication_rating": None,
+            "overall_score": None,
+            "hiring_recommendation": "pending",
+            "strengths": [],
+            "gaps": [],
+            "technical_summary": "Evaluation pending — LLM provider unavailable; transcript preserved for retry.",
+            "behavioral_summary": "Evaluation pending — retry when AI evaluator is reachable.",
+            "communication_summary": "Evaluation pending.",
+            "rubric_breakdown": {},
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "ai_model": "demo_fallback",
+            "ai_model": MODEL,
             "groq_fallback_used": True,
-            "demo_mode": True,
+            "error": "evaluator_unavailable",
         }

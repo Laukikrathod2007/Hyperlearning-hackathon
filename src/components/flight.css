@@ -1,0 +1,229 @@
+.experience {
+  height: 500svh;
+  position: relative;
+  background: #050b10;
+}
+.flight {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.world,
+.world:after,
+.world:before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.world {
+  background: radial-gradient(ellipse at 70% 48%, #154359, transparent 49%);
+  z-index: -1;
+}
+.world:before {
+  content: '';
+  background:
+    linear-gradient(90deg, #030810eb, transparent 67%),
+    radial-gradient(ellipse at 68% 42%, transparent 38%, #0307129c 95%);
+  z-index: 1;
+}
+.world:after {
+  content: '';
+  opacity: 0.115;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.98' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
+  z-index: 2;
+}
+.flight-nav,
+.flight-dock {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.flight-nav {
+  top: 5%;
+  z-index: 3;
+}
+.flight-nav > div {
+  display: flex;
+  align-items: center;
+  background: #050d13bb;
+  border: 1px solid #b3ecfd55;
+  box-shadow: 0 0 64px #55dce530;
+  border-radius: 60px;
+  padding: 0 8px;
+  backdrop-filter: blur(15px);
+}
+.flight-nav > div i {
+  width: 25px;
+  height: 1px;
+  background: #a5c4d6;
+}
+.flight-nav button,
+.flight-dock button,
+.flight-caption span {
+  font:
+    12px/1.4 'JetBrains Mono',
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.flight-nav button {
+  padding: 15px;
+}
+.flight-caption {
+  position: absolute;
+  left: 8%;
+  top: 49%;
+  transform: translateY(-50%);
+  opacity: var(--fade, 1);
+  max-width: 42%;
+}
+.flight-caption > div {
+  animation: emerge 0.65s cubic-bezier(0.15, 0.65, 0.3, 1) both;
+}
+@keyframes emerge {
+  from {
+    transform: translateY(16px);
+    filter: blur(12px);
+    opacity: 0;
+  }
+}
+.flight-caption span {
+  color: #acd5df;
+  letter-spacing: 0.14em;
+}
+.flight-caption h1 {
+  font:
+    450 clamp(65px, 8.3vw, 166px)/1.05 Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.083em;
+  margin: 16px 0 24px;
+}
+.iq .flight-caption p {
+  max-width: 35ch;
+  color: #d0dbe2;
+  font-size: clamp(16px, 1.3vw, 22px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.flight-caption button {
+  margin-top: 32px;
+  color: #08131b;
+  background: #f1fafc;
+  padding: 14px 23px;
+  border-radius: 50px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.iq .flight-caption button:hover {
+  color: #050a10;
+  transform: translateY(-3px);
+  background: #9de9fc;
+  box-shadow: 0 0 46px #80e8ff57;
+}
+.flight-dock {
+  bottom: 4%;
+}
+.flight-dock > div {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+}
+.flight-dock button {
+  min-height: 44px;
+  padding: 0 10px;
+}
+.flight-dock i {
+  display: block;
+  background: #ffffff65;
+  width: 6px;
+  height: 6px;
+  border-radius: 50px;
+  transition: width 0.4s;
+}
+.flight-dock [aria-current] i {
+  background: white;
+  box-shadow: 0 0 10px #3acbff;
+  width: 26px;
+}
+.flight-dock > button:last-child {
+  border-radius: 50%;
+  width: 44px;
+  border: 1px solid #fff5;
+}
+@media (max-aspect-ratio: 11/10) {
+  .world:before {
+    background: linear-gradient(transparent 31%, #030a1299 56%, #030a12 90%);
+  }
+  .flight-caption {
+    left: 6%;
+    right: 6%;
+    max-width: none;
+    top: auto;
+    bottom: 13%;
+    transform: none;
+    text-align: center;
+  }
+  .flight-caption h1 {
+    font-size: clamp(49px, 13vw, 95px);
+    margin: 6px 0 10px;
+  }
+  .iq .flight-caption p {
+    font-size: clamp(14px, 1.9svh, 19px);
+    margin: auto;
+  }
+  .flight-caption button {
+    margin-top: 18px;
+    padding: 12px 19px;
+  }
+  .flight-caption span,
+  .flight-nav button,
+  .flight-dock button {
+    font-size: 10px;
+  }
+  .flight-nav button {
+    padding: 12px 8px;
+  }
+  .flight-nav {
+    top: 3%;
+  }
+  .flight-dock {
+    bottom: 2%;
+  }
+  .flight-dock > div {
+    position: static;
+    transform: none;
+  }
+  .flight-dock > button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-height: 530px) {
+  .flight-caption h1 {
+    font-size: 48px;
+    margin: 6px 0;
+  }
+  .flight-caption span {
+    display: none;
+  }
+  .iq .flight-caption p {
+    font-size: 13px;
+  }
+  .flight-caption button {
+    margin-top: 12px;
+    padding: 10px 16px;
+  }
+  .flight-nav {
+    top: 1%;
+  }
+  .flight-dock {
+    bottom: 0;
+  }
+}

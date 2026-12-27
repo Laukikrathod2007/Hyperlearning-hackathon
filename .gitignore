@@ -36,6 +36,7 @@ backend/__pycache__/
 backend/**/__pycache__/
 backend/uploads/
 backend/*.log
+backend/*.sqlite3*
 *.pyc
 
 # Node cache

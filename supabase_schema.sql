@@ -145,10 +145,58 @@ CREATE INDEX IF NOT EXISTS idx_interviews_conducted ON interviews(conducted_at D
 
 ALTER TABLE interviews ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow all interview access for demo"
-    ON interviews FOR ALL
-    USING (true)
-    WITH CHECK (true);
+CREATE POLICY "Users can read own interviews"
+    ON interviews FOR SELECT
+    USING (candidate_id = auth.uid()::text);
+
+CREATE POLICY "Users can insert own interviews"
+    ON interviews FOR INSERT
+    WITH CHECK (candidate_id = auth.uid()::text);
+
+-- 10. Recruiter Candidates (persistent Kanban stages)
+CREATE TABLE IF NOT EXISTS recruiter_candidates (
+    recruiter_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    candidate_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (recruiter_id, candidate_id)
+);
+ALTER TABLE recruiter_candidates ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Recruiters manage own candidates"
+    ON recruiter_candidates FOR ALL
+    USING (recruiter_id = auth.uid())
+    WITH CHECK (recruiter_id = auth.uid());
+
+-- 11. Job Applications (identity-generated IDs, owner-scoped)
+CREATE TABLE IF NOT EXISTS applications (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    job_id TEXT NOT NULL,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users manage own applications"
+    ON applications FOR ALL
+    USING (user_id = auth.uid())
+    WITH CHECK (user_id = auth.uid());
+
+-- 12. Verification Results (server-written, owner-readable)
+CREATE TABLE IF NOT EXISTS verification_results (
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    skill TEXT NOT NULL,
+    score NUMERIC NOT NULL,
+    passed BOOLEAN NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, kind, skill)
+);
+ALTER TABLE verification_results ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users read own verification results"
+    ON verification_results FOR SELECT
+    USING (user_id = auth.uid());
 
 CREATE INDEX IF NOT EXISTS idx_profiles_user ON profiles(user_id);
 CREATE INDEX IF NOT EXISTS idx_profiles_updated ON profiles(updated_at DESC);
