@@ -139,12 +139,12 @@ def test_skill_verification_mcq_and_grade():
 
     grade_res = client.post(
         "/api/verification/mcq/grade",
-        json={"skill": "python", "answers": {"py-1": 2, "py-2": 1, "py-3": 0}},
+        json={"skill": "python", "answers": {"py-1": 2, "py-2": 1, "py-3": 0, "py-4": 1, "py-5": 1}},
     )
     assert grade_res.status_code == 200
     graded = grade_res.json()
     assert graded["score_pct"] == 100.0
-    assert graded["correct"] == 3
+    assert graded["correct"] == 5
 
 
 def test_skill_execute_and_analyze():
@@ -249,3 +249,16 @@ def test_pitch_analyze_file_and_dynamic_swarm():
     swarm_res = client.post("/api/swarm/deliberate?candidate_name=Test&user_id=test-bus-user")
     assert swarm_res.status_code == 200
     assert swarm_res.json()["records_used"] >= 1
+
+
+def test_voice_status_and_expanded_mcq_banks():
+    voice_res = client.get("/api/voice/status")
+    assert voice_res.status_code == 200
+    assert voice_res.json()["default_provider"] in ("sarvam", "deepgram", "browser")
+
+    py_bank = client.get("/api/verification/mcq/python").json()
+    re_bank = client.get("/api/verification/mcq/react").json()
+    sd_bank = client.get("/api/verification/mcq/system-design").json()
+    assert py_bank["count"] >= 5
+    assert re_bank["count"] >= 5
+    assert sd_bank["count"] >= 4

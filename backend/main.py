@@ -43,6 +43,7 @@ from services.platform_service import (
     record_verification_result,
     get_verification_results,
 )
+from services.voice_service import get_voice_status, transcribe_audio
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
@@ -476,6 +477,9 @@ async def api_pitch_analyze(body: PitchAnalyzeRequest):
 @app.post("/api/pitch/analyze-file", tags=["Pitch Analyzer"])
 async def api_pitch_analyze_file(file: UploadFile = File(...)):
     content = await file.read()
+    max_bytes = 10 * 1024 * 1024  # 10 MB upload cap
+    if len(content) > max_bytes:
+        return {"error": "File exceeds 10 MB upload limit.", "overall_score": 0, "scorecard": [], "feedback": []}
     extracted = ""
     if (file.filename or "").lower().endswith(".pdf"):
         try:
@@ -535,6 +539,31 @@ async def api_verification_results(user_id: str):
     return get_verification_results(user_id)
 
 # ═══════════════════════════════════════════════════════════════
+# VOICE SERVICE ABSTRACTION (SARVAM AI / DEEPGRAM / BROWSER)
+# ═══════════════════════════════════════════════════════════════
+
+@app.get("/api/voice/status", tags=["Voice"])
+async def api_voice_status():
+    return get_voice_status()
+
+@app.post("/api/voice/transcribe", tags=["Voice"])
+async def api_voice_transcribe(
+    file: UploadFile = File(...),
+    language: str = Form("en-IN"),
+    provider: str = Form("auto"),
+):
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        return {"success": False, "error": "Audio file exceeds 10 MB limit."}
+    return transcribe_audio(
+        content,
+        filename=file.filename or "audio.wav",
+        content_type=file.content_type or "audio/wav",
+        language=language,
+        provider=provider,
+    )
+
+# ═══════════════════════════════════════════════════════════════
 # HEALTH & UTILITIES
 # ═══════════════════════════════════════════════════════════════
 
@@ -546,7 +575,10 @@ async def health():
         "version": "2.0.0",
         "supabase_configured": bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_ANON_KEY")),
         "groq_configured": bool(os.getenv("GROQ_API_KEY")),
+        "groq_model": os.getenv("GROQ_MODEL", "llama-3.1-8b-instant"),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+        "voice": get_voice_status(),
+        "local_code_exec_enabled": os.getenv("ALLOW_LOCAL_CODE_EXEC", "true").lower() in ("1", "true", "yes"),
     }
 
 if __name__ == "__main__":

@@ -37,6 +37,20 @@ MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
             "answer_index": 0,
             "explanation": "FastAPI uses Pydantic models to parse, validate, and serialize request/response bodies.",
         },
+        {
+            "id": "py-4",
+            "question": "What is the purpose of a Python context manager (`with` statement)?",
+            "options": ["Speed up loops", "Guarantee resource setup and cleanup", "Compile bytecode", "Create threads"],
+            "answer_index": 1,
+            "explanation": "Context managers ensure resources like files or connections are properly released even on exceptions.",
+        },
+        {
+            "id": "py-5",
+            "question": "Which HTTP status code indicates a newly created resource?",
+            "options": ["200 OK", "201 Created", "204 No Content", "304 Not Modified"],
+            "answer_index": 1,
+            "explanation": "201 Created signals that a request succeeded and led to one or more resources being created.",
+        },
     ],
     "react": [
         {
@@ -65,6 +79,20 @@ MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
             "answer_index": 1,
             "explanation": "useMemo memoizes an expensive computed value until its dependencies change.",
         },
+        {
+            "id": "re-4",
+            "question": "Which pattern avoids unnecessary prop drilling across deeply nested components?",
+            "options": ["Global variables", "React Context", "Inline styles", "setTimeout"],
+            "answer_index": 1,
+            "explanation": "React Context lets ancestor components share state with descendants without passing props manually through every level.",
+        },
+        {
+            "id": "re-5",
+            "question": "When does a React component wrapped in `ErrorBoundary` trigger `getDerivedStateFromError`?",
+            "options": ["On HTTP 404 responses", "When a child throws during render or lifecycle", "On button clicks", "When CSS fails to load"],
+            "answer_index": 1,
+            "explanation": "Error boundaries catch JavaScript errors thrown inside their child component tree during rendering or lifecycle methods.",
+        },
     ],
     "system-design": [
         {
@@ -85,6 +113,20 @@ MCQ_BANKS: dict[str, list[dict[str, Any]]] = {
             ],
             "answer_index": 1,
             "explanation": "Hierarchical Navigable Small World graphs provide sub-linear ANN vector lookup.",
+        },
+        {
+            "id": "sd-3",
+            "question": "What is the main purpose of an idempotency key in a POST API?",
+            "options": ["Encrypt payloads", "Prevent duplicate writes on retries", "Compress JSON", "Skip authentication"],
+            "answer_index": 1,
+            "explanation": "Idempotency keys let servers safely retry requests without duplicating side effects.",
+        },
+        {
+            "id": "sd-4",
+            "question": "Which strategy best handles sudden traffic spikes on a synchronous API?",
+            "options": ["Rate limiting and async queues", "Disabling timeouts", "Removing indexes", "Storing secrets in client JS"],
+            "answer_index": 0,
+            "explanation": "Rate limiting protects capacity while queues smooth bursts into background processing.",
         },
     ],
 }
@@ -235,8 +277,18 @@ def analyze_project_repo(repo_url: str, description: str = "") -> dict[str, Any]
 
 
 def execute_sandbox_code(language: str, code: str) -> dict[str, Any]:
+    import os
     lang = (language or "python").strip().lower()
     if lang in ("python", "python3", "py"):
+        allow_local = os.getenv("ALLOW_LOCAL_CODE_EXEC", "true").lower() in ("1", "true", "yes")
+        if not allow_local:
+            return {
+                "language": "python3",
+                "exit_code": 0,
+                "stdout": "[sandbox] Local subprocess execution disabled (set ALLOW_LOCAL_CODE_EXEC=true or configure JUDGE0_API_KEY).",
+                "stderr": "",
+                "passed": False,
+            }
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tmp:
             tmp.write(code)
             tmp_path = Path(tmp.name)
