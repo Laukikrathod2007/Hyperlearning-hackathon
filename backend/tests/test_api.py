@@ -148,6 +148,7 @@ def test_skill_verification_mcq_and_grade():
 
 
 def test_skill_execute_and_analyze(monkeypatch):
+    monkeypatch.setenv("ALLOW_DOCKER_CODE_EXEC", "false")
     monkeypatch.setenv("ALLOW_LOCAL_CODE_EXEC", "true")
     exec_res = client.post(
         "/api/skill/execute",
@@ -173,12 +174,17 @@ def test_skill_execute_and_analyze(monkeypatch):
     assert code_res.json()["structure_score"] == 90
 
 
-def test_recruiter_hackathon_pitch_and_fraud():
-    rec_res = client.get("/api/recruiter/candidates")
+def test_recruiter_hackathon_pitch_and_fraud(tmp_path, monkeypatch):
+    from services import local_profile_store as store
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "recruiter.sqlite3")
+    owner_id = "test-recruiter-stage"
+    job = client.post("/api/jobs", json={"owner_id": owner_id, "title": "Backend Engineer", "company": "Test Company", "location": "Pune", "skills": ["Python"]}).json()["job"]
+    application = client.post("/api/jobs/apply", json={"job_id": job["id"], "candidate_name": "Test Candidate", "email": "candidate@example.com", "user_id": "test-applicant-stage"}).json()["application"]
+    rec_res = client.get(f"/api/recruiter/candidates?owner_id={owner_id}")
     assert rec_res.status_code == 200
-    assert len(rec_res.json()["candidates"]) >= 4
+    assert len(rec_res.json()["candidates"]) >= 1
 
-    stage_res = client.patch("/api/recruiter/candidates/cand-1/stage", json={"stage": "Hired"})
+    stage_res = client.patch(f"/api/recruiter/candidates/{application['id']}/stage?owner_id={owner_id}", json={"stage": "Hired"})
     assert stage_res.status_code == 200
     assert stage_res.json()["success"] is True
 
@@ -195,15 +201,26 @@ def test_recruiter_hackathon_pitch_and_fraud():
     assert "merkle_root" in fraud_res.json()
 
 
-def test_jobs_applications_and_swarm():
+def test_jobs_applications_and_swarm(tmp_path, monkeypatch):
+    from services import local_profile_store as store
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "jobs.sqlite3")
+    created = client.post("/api/jobs", json={
+        "owner_id": "test-recruiter",
+        "title": "Lead GenAI Engineer",
+        "company": "TalentIQ Core Lab",
+        "location": "Bangalore",
+        "skills": ["Python", "FastAPI"],
+    })
+    assert created.status_code == 200
+    job_id = created.json()["job"]["id"]
     jobs_res = client.get("/api/jobs")
     assert jobs_res.status_code == 200
-    assert len(jobs_res.json()["jobs"]) >= 3
+    assert any(job["id"] == job_id for job in jobs_res.json()["jobs"])
 
     apply_res = client.post(
         "/api/jobs/apply",
         json={
-            "job_id": "job-1",
+            "job_id": job_id,
             "role_title": "Lead GenAI Engineer",
             "company": "TalentIQ Core Lab",
             "salary": "₹32 LPA",
@@ -221,7 +238,7 @@ def test_jobs_applications_and_swarm():
 
     swarm_res = client.post("/api/swarm/deliberate")
     assert swarm_res.status_code == 200
-    assert swarm_res.json()["consensus_score"] == 94
+    assert swarm_res.json()["recommendation"] == "PENDING REVIEW"
 
 
 def test_verification_record_and_results():
@@ -266,6 +283,7 @@ def test_voice_status_and_expanded_mcq_banks():
 
 
 def test_sandbox_safety_and_honest_fallback(monkeypatch):
+    monkeypatch.setenv("ALLOW_DOCKER_CODE_EXEC", "false")
     bad_lang = client.post("/api/skill/execute", json={"language": "javascript", "code": "console.log(1)"})
     assert bad_lang.status_code == 422
 
@@ -301,3 +319,27 @@ def test_local_profile_and_application_persistence(tmp_path, monkeypatch):
     assert store.get_verifications("user-a")[0]["score"] == 80
     assert store.get_applications("user-b") == []
     assert store.get_verifications("user-b") == []
+
+
+def test_job_to_recruiter_pipeline_uses_saved_profile(tmp_path, monkeypatch):
+    from services import local_profile_store as store
+
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "pipeline.sqlite3")
+    store.add_source("applicant-1", "resume", {"skills": ["Python", "FastAPI"]})
+    store.save_profile("applicant-1", {"profile": {}, "skills": [{"name": "Python"}, {"name": "FastAPI"}]}, 60)
+    job = client.post("/api/jobs", json={"owner_id": "recruiter-1", "title": "Backend Engineer", "company": "Acme", "location": "Pune", "skills": ["Python", "FastAPI", "Redis"]}).json()["job"]
+    application = client.post("/api/jobs/apply", json={"job_id": job["id"], "candidate_name": "Applicant One", "email": "applicant@example.com", "user_id": "applicant-1"}).json()["application"]
+
+    candidates = client.get("/api/recruiter/candidates?owner_id=recruiter-1").json()["candidates"]
+    assert candidates[0]["id"] == application["id"]
+    assert candidates[0]["match"] == 67
+    assert client.get("/api/recruiter/candidates?owner_id=recruiter-2").json()["candidates"] == []
+
+    client.patch(f"/api/recruiter/candidates/{application['id']}/stage?owner_id=recruiter-1", json={"stage": "Hired"})
+    from services.interview_store import save_interview
+    save_interview("interview-1", "applicant-1", job["id"], [{"role": "user", "text": "My answer"}], {}, {"status": "pending_evaluation", "overall_score": None}, "Backend Engineer")
+    store.save_code_run("applicant-1", job["id"], {"passed": True, "runner": "docker", "stdout": "5"})
+    saved = client.get("/api/applications?user_id=applicant-1").json()["applications"]
+    assert saved[0]["status"] == "Hired"
+    assert next(stage for stage in saved[0]["stages"] if stage["name"] == "Interview")["detail"] == "Transcript saved; evaluation pending"
+    assert next(stage for stage in saved[0]["stages"] if stage["name"] == "Code Exercise")["status"] == "done"
