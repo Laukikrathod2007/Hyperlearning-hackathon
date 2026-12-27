@@ -177,7 +177,7 @@ export default function ProfileBuilder({ onEnter }) {
   }
 
   const connectGithub = () => {
-    window.location.href = `${API}/auth/github`
+    const state = crypto.randomUUID(); sessionStorage.setItem('github_oauth_state', state); window.location.href = `${API}/auth/github?state=${encodeURIComponent(state)}`
   }
 
   const handleGitHubCallback = async (code) => {
